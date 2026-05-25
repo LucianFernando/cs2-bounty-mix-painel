@@ -17,37 +17,7 @@ function createId() {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const initialPlayers = [
-  "Lucian",
-  "Rush",
-  "Dust",
-  "Ghost",
-  "Inferno",
-  "Nuke",
-  "Ancient",
-  "Mirage",
-  "Train",
-  "Vertigo",
-  "Overpass",
-  "Cache",
-  "Cobble",
-  "Anubis",
-  "Office",
-].map((name, index) => ({
-  id: createId(),
-  name,
-  buyin: 60,
-  coins: index === 0 ? 16 : 0,
-  wins: 0,
-  losses: 0,
-  knifeKills: 0,
-  knifeDeaths: 0,
-  zeusKills: 0,
-  zeusDeaths: 0,
-  aces: 0,
-  aceDeaths: 0,
-}));
-
+const initialPlayers = [];
 const DEFAULT_SECTIONS = [
   "roulette",
   "lastPicked",
@@ -106,7 +76,10 @@ function statButtonClass(type = "default") {
 export default function CS2BountyArenaApp() {
   const savedState = loadAppState();
 
-  const [players, setPlayers] = useState(() => savedState?.players ?? initialPlayers);
+  const [players, setPlayers] = useState(() => {
+    if (initialPlayers.length === 0) return [];
+    return savedState?.players ?? initialPlayers;
+  });
   const [newName, setNewName] = useState("");
   const [buyin, setBuyin] = useState(() => savedState?.buyin ?? 60);
   const [teamSize, setTeamSize] = useState(() => savedState?.teamSize ?? 5);
@@ -128,10 +101,10 @@ export default function CS2BountyArenaApp() {
   const [draggingSection, setDraggingSection] = useState(null);
   const [sectionOrder, setSectionOrder] = useState(() => savedState?.sectionOrder ?? DEFAULT_SECTIONS);
 
-  const [tournamentName, setTournamentName] = useState(() => savedState?.tournamentName ?? "KNLS CLUB BOUNTY SYSTEM");
+  const [tournamentName, setTournamentName] = useState(() => savedState?.tournamentName ?? "TOTALE BOUNTY MIX");
   const [teamOneName, setTeamOneName] = useState(() => savedState?.teamOneName ?? "TEAM 1");
   const [teamTwoName, setTeamTwoName] = useState(() => savedState?.teamTwoName ?? "TEAM 2");
-  const [tournamentDescription, setTournamentDescription] = useState(() => savedState?.tournamentDescription ?? "Melhor de 1 • LAN • Rodada #1");
+  const [tournamentDescription, setTournamentDescription] = useState(() => savedState?.tournamentDescription ?? "MIX BOUNTY EM LAN");
   const [bannerUrl, setBannerUrl] = useState(() => savedState?.bannerUrl ?? "");
   const [pointsConfig, setPointsConfig] = useState(() => savedState?.pointsConfig ?? POINTS);
 
@@ -571,9 +544,9 @@ export default function CS2BountyArenaApp() {
         <PanelHeader icon={<Settings size={14} className="text-[#6d28ff]" />} title="Configurações" />
         <div className="p-4 space-y-3">
           <select value={teamSize} onChange={(event) => setTeamSize(Number(event.target.value))} className="w-full bg-black/40 border border-white/10 rounded-md px-3 py-3 text-sm outline-none focus:border-[#6d28ff]">
-            <option value={5}>5v5 + fila</option>
-            <option value={3}>3v3 + fila</option>
-            <option value={2}>2v2 + fila</option>
+            <option value={5}>5v5 + Fila</option>
+            <option value={3}>3v3 + Fila</option>
+            <option value={2}>2v2 + Fila</option>
           </select>
           <button onClick={resetRouletteDraft} disabled={isSpinning} className="w-full bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-40 border border-white/10 rounded-md px-4 py-4 font-black uppercase tracking-[0.2em] text-xs transition-all">Reiniciar sorteio</button>
         </div>
@@ -684,7 +657,7 @@ export default function CS2BountyArenaApp() {
           <div className="p-4 sm:p-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
               <div className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-[#00ff95]/10 border border-[#00ff95]/20 text-[#00ff95] text-[10px] font-black uppercase tracking-[0.28em] w-fit"><span className="w-2 h-2 rounded-full bg-[#00ff95] animate-pulse" /> Picking Players</div>
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-zinc-500"><Shield size={13} /> Sistema KNL$</div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-zinc-500"><Shield size={13} /> Sistema KNLS</div>
             </div>
             <div className="text-center mb-6">
               <div className="text-[10px] uppercase tracking-[0.5em] text-zinc-600 mb-2">Torneio</div>
