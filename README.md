@@ -1,24 +1,625 @@
-# React + Vite
+# CS2 Bounty Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## 🇧🇷 Português
 
-Currently, two official plugins are available:
+### Sobre o projeto
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+O **CS2 Bounty Web** é um sistema competitivo de sorteio automático para partidas MIX/PUG de Counter-Strike 2, focado em:
 
-## React Compiler
+- sorteio inteligente de times
+- roleta visual em tempo real
+- sistema de ranking
+- pontuação bounty
+- histórico de rodadas
+- HUD externa para OBS
+- gerenciamento de estatísticas
+- controle competitivo de campeonatos
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+O sistema foi desenvolvido para funcionar em:
 
-## Expanding the ESLint configuration
+- campeonatos presenciais
+- mix competitivos
+- arenas LAN
+- streamings ao vivo
+- eventos de CS2
+- plataformas bounty/custom
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+---
 
-## OBS / HUD externa
+# Principais funcionalidades
 
-Para abrir o HUD em uma página externa, use a URL do app com `?hud=1`, por exemplo:
+## 🎯 Sistema de Roleta Inteligente
 
-- `http://localhost:5173/?hud=1`
+A aplicação utiliza uma lógica dinâmica de resorteio:
 
-No OBS, adicione uma Browser Source apontando para essa URL e o ranking será exibido isoladamente como um overlay.
+### Primeira rodada
+
+- Todos os players cadastrados entram no sorteio.
+- O sistema sorteia:
+  - TEAM 1
+  - TEAM 2
+  - FILA
+
+---
+
+### Rodadas seguintes
+
+Após finalizar uma partida:
+
+- O time vencedor permanece ativo.
+- O time derrotado vai para a fila.
+- O novo sorteio é feito usando:
+  - Time vencedor
+  - Players da fila
+
+O sistema então:
+
+- desmonta os times antigos
+- resorteia todos novamente
+- cria novos times automaticamente
+
+Isso mantém:
+
+- equilíbrio competitivo
+- rotatividade
+- diversidade de confrontos
+- dinâmica de MIX real
+
+---
+
+# 🏆 Sistema de Ranking
+
+Cada player possui:
+
+- moedas
+- vitórias
+- derrotas
+- kills especiais
+- estatísticas individuais
+- histórico de pontuação
+
+---
+
+## Eventos configuráveis
+
+O admin pode alterar a pontuação de:
+
+
+| Evento      | Descrição       |
+| ----------- | --------------- |
+| Win         | Vitória         |
+| Loss        | Derrota         |
+| Knife Kill  | Kill de faca    |
+| Knife Death | Morte por faca  |
+| Zeus Kill   | Kill de Zeus    |
+| Zeus Death  | Morte por Zeus  |
+| ACE         | Fazer ACE       |
+| ACE Victim  | Morrer para ACE |
+
+
+---
+
+# 📊 Estatísticas Avançadas
+
+A aplicação possui:
+
+## Modo:
+
+- Mostrar todos os players
+- Mostrar apenas players em partida
+
+---
+
+## Controle individual:
+
+Cada player possui:
+
+- moedas
+- vitórias
+- derrotas
+- faca
+- zeus
+- ACE
+- ajustes manuais
+
+---
+
+# 🧠 Sistema Anti-Duplicação
+
+O sistema bloqueia:
+
+- nomes repetidos
+- números repetidos
+- players duplicados
+
+Isso evita:
+
+- fraude
+- duplicidade
+- inconsistência no ranking
+
+---
+
+# 📜 Histórico de Rodadas
+
+Cada rodada salva automaticamente:
+
+- times sorteados
+- fila da rodada
+- vencedor
+- perdedor
+- pontuação aplicada
+- players participantes
+
+---
+
+# 👑 Sistema de Campeão
+
+A aplicação possui:
+
+## Box de Campeão Atual
+
+Mostra:
+
+- líder do ranking
+- moedas
+- vitórias
+- derrotas
+
+---
+
+## Popup do Campeão
+
+Exibe:
+
+- nick do vencedor
+- pontuação total
+- pontuação detalhada por evento
+- estatísticas completas
+
+---
+
+# 🎥 HUD Externa para OBS
+
+O sistema possui:
+
+- HUD transparente
+- atualização em tempo real
+- overlay para stream
+- ranking ao vivo
+
+---
+
+## Como abrir a HUD
+
+Clique no botão:
+
+```txt
+Abrir HUD
+
+```
+
+ou acesse:
+
+```txt
+http://localhost:5173/?hud=1
+
+```
+
+---
+
+# 💾 Salvamento Automático
+
+A aplicação salva automaticamente:
+
+- ranking
+- players
+- times
+- fila
+- rodadas
+- histórico
+- configurações
+
+Utilizando:
+
+```txt
+localStorage
+
+```
+
+Mesmo atualizando a página:
+
+- nada é perdido
+
+---
+
+# 🛠️ Tecnologias utilizadas
+
+- React
+- Vite
+- TailwindCSS
+- Framer Motion
+- Lucide React
+
+---
+
+# 🚀 Instalação
+
+## 1. Clonar projeto
+
+```bash
+git clone https://github.com/SEU-USUARIO/cs2-bounty-web.git
+
+```
+
+---
+
+## 2. Entrar na pasta
+
+```bash
+cd cs2-bounty-web
+
+```
+
+---
+
+## 3. Instalar dependências
+
+```bash
+npm install
+
+```
+
+---
+
+## 4. Rodar projeto
+
+```bash
+npm run dev
+
+```
+
+---
+
+# 🌐 Acesso
+
+```txt
+http://localhost:5173
+
+```
+
+---
+
+# 📦 Build de produção
+
+```bash
+npm run build
+
+```
+
+---
+
+# 📁 Estrutura do projeto
+
+```txt
+src/
+ ├── App.jsx
+ ├── main.jsx
+ ├── index.css
+
+```
+
+---
+
+# 🎮 Fluxo do campeonato
+
+```txt
+Rodada 1:
+Todos os players → sorteio → TEAM 1 / TEAM 2 / FILA
+
+Fim da rodada:
+Vencedor continua
+Perdedor vai para fila
+
+Nova rodada:
+Vencedor + fila → novo sorteio
+
+Repete continuamente
+
+```
+
+---
+
+# 🔥 Recursos visuais
+
+- animações fluidas
+- roleta 3D
+- estilo competitivo
+- visual inspirado em BLAST/Faceit
+- HUD moderna
+- overlays neon
+- efeitos glow
+- layout responsivo
+
+---
+
+# 🇺🇸 English
+
+# About the project
+
+**CS2 Bounty Web** is an advanced automatic team draft and ranking system for Counter-Strike 2 MIX/PUG matches.
+
+The platform was designed for:
+
+- LAN tournaments
+- live streams
+- CS2 arenas
+- bounty events
+- custom competitive matches
+- live ranking systems
+
+---
+
+# Main Features
+
+## 🎯 Smart Roulette Draft System
+
+### First round
+
+All registered players enter the draft pool.
+
+The system automatically creates:
+
+- TEAM 1
+- TEAM 2
+- WAITING QUEUE
+
+---
+
+### Next rounds
+
+After the match ends:
+
+- Winning team stays active
+- Losing team goes to queue
+- New draft uses:
+  - Winning team
+  - Waiting players
+
+Then:
+
+- teams are reshuffled
+- players are randomized again
+- new balanced teams are created
+
+This creates:
+
+- fair rotation
+- competitive balance
+- dynamic matches
+- real MIX experience
+
+---
+
+# 🏆 Ranking System
+
+Each player has:
+
+- coins
+- wins
+- losses
+- special kills
+- event stats
+- round history
+
+---
+
+# 📊 Advanced Statistics
+
+The application supports:
+
+## View Modes
+
+- Show all players
+- Show only players currently in match
+
+---
+
+## Individual Controls
+
+Each player tracks:
+
+- coins
+- wins
+- losses
+- knife stats
+- zeus stats
+- ACE stats
+- manual adjustments
+
+---
+
+# 🧠 Anti-Duplicate System
+
+The application blocks:
+
+- duplicated names
+- duplicated numbers
+- duplicated players
+
+Preventing:
+
+- fraud
+- duplicate registrations
+- ranking inconsistencies
+
+---
+
+# 📜 Match History
+
+Every round automatically stores:
+
+- drafted teams
+- waiting queue
+- winner
+- loser
+- applied score
+- participating players
+
+---
+
+# 👑 Champion System
+
+## Current Champion Box
+
+Displays:
+
+- current leader
+- total coins
+- wins
+- losses
+
+---
+
+## Champion Popup
+
+Shows:
+
+- winner nickname
+- total score
+- detailed event score
+- complete stats
+
+---
+
+# 🎥 OBS External HUD
+
+Includes:
+
+- transparent overlay
+- live updates
+- real-time ranking
+- stream-ready HUD
+
+---
+
+## Open HUD
+
+Use:
+
+```txt
+http://localhost:5173/?hud=1
+
+```
+
+---
+
+# 💾 Automatic Save System
+
+The application automatically stores:
+
+- ranking
+- players
+- rounds
+- teams
+- history
+- settings
+
+Using:
+
+```txt
+localStorage
+
+```
+
+Refreshing the page does NOT reset the tournament.
+
+---
+
+# 🛠️ Technologies
+
+- React
+- Vite
+- TailwindCSS
+- Framer Motion
+- Lucide React
+
+---
+
+# 🚀 Installation
+
+## Clone repository
+
+```bash
+git clone https://github.com/YOUR-USER/cs2-bounty-web.git
+
+```
+
+---
+
+## Install dependencies
+
+```bash
+npm install
+
+```
+
+---
+
+## Run project
+
+```bash
+npm run dev
+
+```
+
+---
+
+# 🌐 Access
+
+```txt
+http://localhost:5173
+
+```
+
+---
+
+# 📦 Production build
+
+```bash
+npm run build
+
+```
+
+---
+
+# 🎮 Tournament Flow
+
+```txt
+Round 1:
+All players → TEAM 1 / TEAM 2 / QUEUE
+
+Match ends:
+Winner stays active
+Loser goes to queue
+
+Next round:
+Winner + queue → reshuffle
+
+Repeat forever
+
+```
+
+---
+
+# 🔥 Visual Features
+
+- smooth animations
+- animated roulette
+- neon competitive UI
+- BLAST-inspired design
+- responsive layout
+- modern HUD
+- live overlays
+- glow effects
+
