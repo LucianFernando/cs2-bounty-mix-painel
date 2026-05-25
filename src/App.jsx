@@ -613,38 +613,58 @@ export default function CS2BountyArenaApp() {
     setCurrentRoundPoolIds((current) => current.filter((playerId) => playerId !== id));
   }
 
-  function drawTeams() {
-    if (activeRoundPool.length < teamSize * 2 || isSpinning || wheelPlayers.length === 0 || allTeamsDrafted) return;
-    setHighlightedWinner(null);
-    setIsSpinning(true);
+  function applyDrawWinner(winner, destination) {
+    const totalPicked = teamOne.length + teamTwo.length;
+    const shouldGoTeamOne = totalPicked % 2 === 0;
 
+    if (totalPicked < teamSize * 2) {
+      if (shouldGoTeamOne) {
+        setTeamOne((current) => (current.includes(winner.id) ? current : [...current, winner.id]));
+      } else {
+        setTeamTwo((current) => (current.includes(winner.id) ? current : [...current, winner.id]));
+      }
+    }
+
+    setDraftedIds((current) => (current.includes(winner.id) ? current : [...current, winner.id]));
+    setRouletteName(winner.name);
+    setHighlightedWinner({ name: winner.name, target: destination });
+    addHistory(`Rodada ${round}: ${winner.name} foi sorteado para ${destination}.`);
+  }
+
+  function pickWheelWinner() {
     const winnerIndex = Math.floor(Math.random() * wheelPlayers.length);
     const winner = wheelPlayers[winnerIndex];
     const segmentAngle = 360 / Math.max(wheelPlayers.length, 1);
     const targetAngle = 360 - (winnerIndex * segmentAngle + segmentAngle / 2);
-    const finalRotation = wheelRotation + 360 * 6 + targetAngle;
-    const destination = nextDraftTarget;
+    const currentMod = ((wheelRotation % 360) + 360) % 360;
+    let delta = targetAngle - currentMod;
+    if (delta <= 0) delta += 360;
+    const snapRotation = wheelRotation + delta;
+    const spinRotation = wheelRotation + 360 * 6 + targetAngle;
+    return { winner, destination: nextDraftTarget, snapRotation, spinRotation };
+  }
 
-    setWheelRotation(finalRotation);
+  const drawDisabled = isSpinning || activeRoundPool.length < teamSize * 2 || wheelPlayers.length === 0 || allTeamsDrafted;
+
+  function drawTeams(instant = false) {
+    if (drawDisabled) return;
+
+    const { winner, destination, snapRotation, spinRotation } = pickWheelWinner();
+    setHighlightedWinner(null);
+
+    if (instant) {
+      setWheelRotation(snapRotation);
+      applyDrawWinner(winner, destination);
+      return;
+    }
+
+    setIsSpinning(true);
+    setWheelRotation(spinRotation);
     setRouletteName("GIRANDO...");
 
     setTimeout(() => {
-      const totalPicked = teamOne.length + teamTwo.length;
-      const shouldGoTeamOne = totalPicked % 2 === 0;
-
-      if (totalPicked < teamSize * 2) {
-        if (shouldGoTeamOne) {
-          setTeamOne((current) => current.includes(winner.id) ? current : [...current, winner.id]);
-        } else {
-          setTeamTwo((current) => current.includes(winner.id) ? current : [...current, winner.id]);
-        }
-      }
-
-      setDraftedIds((current) => current.includes(winner.id) ? current : [...current, winner.id]);
-      setRouletteName(winner.name);
-      setHighlightedWinner({ name: winner.name, target: destination });
+      applyDrawWinner(winner, destination);
       setIsSpinning(false);
-      addHistory(`Rodada ${round}: ${winner.name} foi sorteado para ${destination}.`);
     }, 2600);
   }
 
@@ -925,7 +945,7 @@ export default function CS2BountyArenaApp() {
 
         <div className="relative mx-auto w-[min(82vw,420px)] h-[min(82vw,420px)] max-w-full">
           <div className="absolute -right-2 top-1/2 -translate-y-1/2 z-30 w-0 h-0 border-y-[14px] border-y-transparent border-r-[28px] border-r-[#00ff95] drop-shadow-[0_0_12px_rgba(0,255,149,0.9)]" />
-          <motion.div animate={{ rotate: wheelRotation }} transition={{ duration: isSpinning ? 2.6 : 0.5, ease: [0.12, 0.82, 0.22, 1] }} className="relative w-full h-full rounded-full border-[12px] border-[#111118] shadow-[0_0_55px_rgba(109,40,255,0.35)] overflow-hidden bg-[#09090d]">
+          <motion.div animate={{ rotate: wheelRotation }} transition={{ duration: isSpinning ? 2.6 : 0.25, ease: isSpinning ? [0.12, 0.82, 0.22, 1] : "easeOut" }} className="relative w-full h-full rounded-full border-[12px] border-[#111118] shadow-[0_0_55px_rgba(109,40,255,0.35)] overflow-hidden bg-[#09090d]">
             <svg viewBox="0 0 300 300" className="absolute inset-0 w-full h-full">
               {roulettePlayers.length ? roulettePlayers.map((player, index) => {
                 const label = getPlayerLabelPosition(index);
@@ -1332,7 +1352,7 @@ export default function CS2BountyArenaApp() {
   }
 
   const SECTION_COMPONENTS = {
-    roulette: <div className="bg-[#07070b]/80 border border-white/5 rounded-lg p-4 sm:p-6 min-h-[610px] flex flex-col justify-center overflow-hidden relative"><div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(109,40,255,0.12),transparent_42%)]" /><div className="relative z-10 flex flex-col items-center"><div className="w-full max-w-[720px]">{PizzaRoulette()}</div><div className="mt-4 w-full max-w-[720px] grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3"><button onClick={drawTeams} disabled={isSpinning || activeRoundPool.length < teamSize * 2 || wheelPlayers.length === 0 || allTeamsDrafted} className="sm:col-start-2 bg-[#6d28ff] hover:bg-[#5b20db] disabled:bg-zinc-900 disabled:text-zinc-600 rounded-md px-8 py-4 font-black uppercase tracking-[0.2em] text-xs transition-all active:scale-[0.99] shadow-[0_0_30px_rgba(109,40,255,0.45)]">{allTeamsDrafted ? "Rodada pronta" : isSpinning ? "Girando..." : "Girar roleta"}</button></div></div></div>,
+    roulette: <div className="bg-[#07070b]/80 border border-white/5 rounded-lg p-4 sm:p-6 min-h-[610px] flex flex-col justify-center overflow-hidden relative"><div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(109,40,255,0.12),transparent_42%)]" /><div className="relative z-10 flex flex-col items-center"><div className="w-full max-w-[720px]">{PizzaRoulette()}</div><div className="mt-4 w-full max-w-[720px] grid grid-cols-1 sm:grid-cols-2 gap-3"><button onClick={() => drawTeams(false)} disabled={drawDisabled} className="bg-[#6d28ff] hover:bg-[#5b20db] disabled:bg-zinc-900 disabled:text-zinc-600 rounded-md px-6 py-4 font-black uppercase tracking-[0.2em] text-xs transition-all active:scale-[0.99] shadow-[0_0_30px_rgba(109,40,255,0.45)]">{allTeamsDrafted ? "Rodada pronta" : isSpinning ? "Girando..." : "Girar roleta"}</button><button onClick={() => drawTeams(true)} disabled={drawDisabled} className="bg-[#00ff95]/15 hover:bg-[#00ff95]/25 disabled:bg-zinc-900 disabled:text-zinc-600 border border-[#00ff95]/25 rounded-md px-6 py-4 font-black uppercase tracking-[0.2em] text-xs text-[#00ff95] transition-all active:scale-[0.99]">{allTeamsDrafted ? "Rodada pronta" : "Sortear instantâneo"}</button></div></div></div>,
     lastPicked: LastPickedPanel(),
     destination: DestinationPanel(),
     config: ConfigPanel(),
