@@ -1318,8 +1318,25 @@ export default function CS2BountyArenaApp() {
         {allTeamsDrafted && <section className="mt-4">{RankingPanel()}</section>}
 
         <nav className="mt-4 bg-[#0b0b10]/80 border border-white/5 rounded-lg overflow-x-auto sticky top-2 z-30 backdrop-blur-md">
-          <div className="flex min-w-max px-3">
-            {["Sorteio", "Ranking", "Vencedor", "Rodadas", "Histórico", "Estatísticas", "Configurações", "Admin"].map((item) => <button key={item} onClick={() => document.getElementById(`section-${item === "Sorteio" ? "roulette" : item === "Ranking" ? "ranking" : item === "Vencedor" ? "winner" : item === "Rodadas" ? "rounds" : item === "Histórico" ? "history" : item === "Estatísticas" ? "stats" : item === "Configurações" ? "config" : "players"}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="px-4 py-4 text-xs font-black uppercase tracking-[0.16em] border-b-2 border-transparent text-zinc-600 hover:text-zinc-300 transition-all">{item}</button>)}
+          <div className="flex flex-wrap justify-center px-3">
+            {[
+              { label: "Sorteio", sectionId: "roulette" },
+              { label: "Player", sectionId: "players" },
+              { label: "Rank", sectionId: "ranking" },
+              { label: "Rodadas", sectionId: "rounds" },
+              { label: "Estatísticas", sectionId: "stats" },
+              { label: "Vencedor", sectionId: "winner" },
+              { label: "Histórico", sectionId: "history" },
+              { label: "Configurações", sectionId: "config" },
+            ].map((item) => (
+              <button
+                key={item.sectionId}
+                onClick={() => document.getElementById(`section-${item.sectionId}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="px-4 py-4 text-xs font-black uppercase tracking-[0.16em] border-b-2 border-transparent text-zinc-600 hover:text-zinc-300 transition-all"
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </nav>
 
