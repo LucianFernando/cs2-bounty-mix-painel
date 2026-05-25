@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Minus, Trophy, RotateCcw, Trash2, Users, Activity, Shield, Edit3, GripVertical, Settings } from "lucide-react";
 
@@ -201,54 +201,6 @@ function hasDuplicatePlayerIdentity(players = [], name = "") {
   });
 }
 
-const HUD_API_PATH = "/api/hud";
-const HUD_POLL_MS = 1500;
-
-function saveHudState(payload) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem("cs2-bounty-hud", JSON.stringify(payload));
-  } catch {
-    // Ignore storage write errors
-  }
-}
-
-function getRankingFromHudPayload(payload) {
-  if (!payload) return null;
-  if (Array.isArray(payload.ranking)) return payload.ranking;
-  if (Array.isArray(payload.players)) return buildRankingFromPlayers(payload.players);
-  return null;
-}
-
-async function publishHudState(payload) {
-  saveHudState(payload);
-  try {
-    const response = await fetch(HUD_API_PATH, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
-
-function getHudPageUrl() {
-  if (typeof window === "undefined") return "";
-  return `${window.location.origin}${window.location.pathname}?hud=1`;
-}
-
-function loadHudState() {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem("cs2-bounty-hud");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
 function statButtonClass(type = "default") {
   const base = "min-h-9 rounded-md px-2 py-2 text-[10px] font-black uppercase tracking-[0.12em] transition-all border active:scale-95 leading-tight";
   if (type === "plus") return `${base} bg-[#00ff95]/10 text-[#00ff95] border-[#00ff95]/20 hover:bg-[#00ff95]/20`;
@@ -259,18 +211,6 @@ function statButtonClass(type = "default") {
 
 export default function CS2BountyArenaApp() {
   const savedState = normalizeAppState(loadAppState());
-  const isHudPage = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("hud") === "1";
-
-  useEffect(() => {
-    if (!isHudPage || typeof document === "undefined") return undefined;
-    document.documentElement.classList.add("obs-hud");
-    document.body.classList.add("obs-hud");
-    document.title = "CS2 Bounty HUD";
-    return () => {
-      document.documentElement.classList.remove("obs-hud");
-      document.body.classList.remove("obs-hud");
-    };
-  }, [isHudPage]);
 
   const [players, setPlayers] = useState(() => {
     return savedState?.players ?? initialPlayers;
@@ -288,7 +228,6 @@ export default function CS2BountyArenaApp() {
   const [draftedIds, setDraftedIds] = useState(() => savedState?.draftedIds ?? []);
   const [wheelRotation, setWheelRotation] = useState(() => savedState?.wheelRotation ?? 0);
   const [history, setHistory] = useState(() => savedState?.history ?? []);
-  const [showRankHud, setShowRankHud] = useState(false);
   const [showAdminPopup, setShowAdminPopup] = useState(false);
   const [showTournamentResetConfirm, setShowTournamentResetConfirm] = useState(false);
   const [showWinnerPopup, setShowWinnerPopup] = useState(false);
@@ -308,8 +247,6 @@ export default function CS2BountyArenaApp() {
   const [pointsConfig, setPointsConfig] = useState(() => savedState?.pointsConfig ?? POINTS);
 
   useEffect(() => {
-    if (isHudPage) return;
-
     const normalizedPlayers = normalizePlayerList(players);
     const validIds = new Set(normalizedPlayers.map((player) => player.id));
     const safeTeamOne = normalizeIdList(teamOne, validIds);
@@ -342,7 +279,7 @@ export default function CS2BountyArenaApp() {
       bannerUrl,
       pointsConfig,
     });
-  }, [isHudPage, players, buyin, teamSize, teamOne, teamTwo, waiting, round, rouletteName, draftedIds, wheelRotation, history, layoutEditMode, sectionOrder, showOnlyActiveStats, currentRoundPoolIds, roundRecords, tournamentName, teamOneName, teamTwoName, tournamentDescription, bannerUrl, pointsConfig]);
+  }, [players, buyin, teamSize, teamOne, teamTwo, waiting, round, rouletteName, draftedIds, wheelRotation, history, layoutEditMode, sectionOrder, showOnlyActiveStats, currentRoundPoolIds, roundRecords, tournamentName, teamOneName, teamTwoName, tournamentDescription, bannerUrl, pointsConfig]);
 
   const ranking = useMemo(() => buildRankingFromPlayers(players), [players]);
   const currentChampion = ranking[0] ?? null;
@@ -438,7 +375,7 @@ export default function CS2BountyArenaApp() {
   const liveDescription = tournamentDescription.replace("Rodada #1", `Rodada #${round}`);
 
   useEffect(() => {
-    if (isHudPage || !allTeamsDrafted) return;
+    if (!allTeamsDrafted) return;
 
     // Quando a rodada fica pronta, quem não foi sorteado dentro do pool atual
     // permanece/entra na fila. Mantemos também a fila que já estava esperando
@@ -452,133 +389,7 @@ export default function CS2BountyArenaApp() {
       if (current.length === nextWaiting.length && current.every((id, index) => id === nextWaiting[index])) return current;
       return nextWaiting;
     });
-  }, [isHudPage, allTeamsDrafted, activeRoundPoolIds, teamOne, teamTwo, players]);
-  const [externalRanking, setExternalRanking] = useState(() => loadHudState()?.ranking ?? ranking);
-  const [hudSyncOnline, setHudSyncOnline] = useState(null);
-  const hudChannelRef = useRef(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const applyHudPayload = (payload) => {
-      const nextRanking = getRankingFromHudPayload(payload);
-      if (nextRanking) setExternalRanking(nextRanking);
-    };
-
-    applyHudPayload(loadHudState());
-    const appState = loadAppState();
-    if (appState?.players) setExternalRanking(buildRankingFromPlayers(appState.players));
-
-    if ("BroadcastChannel" in window) {
-      hudChannelRef.current = new BroadcastChannel("cs2-bounty-web");
-      const handleMessage = (event) => {
-        if (event.data?.type === "ranking-update") applyHudPayload(event.data);
-        if (event.data?.type === "request-ranking" && !isHudPage) {
-          hudChannelRef.current?.postMessage({
-            type: "ranking-update",
-            ranking,
-            players,
-            updatedAt: Date.now(),
-          });
-        }
-      };
-      hudChannelRef.current.addEventListener("message", handleMessage);
-      if (isHudPage) hudChannelRef.current.postMessage({ type: "request-ranking" });
-      return () => {
-        hudChannelRef.current?.removeEventListener("message", handleMessage);
-        hudChannelRef.current?.close();
-      };
-    }
-
-    const handleStorage = (event) => {
-      if (event.key !== "cs2-bounty-hud" && event.key !== "cs2-bounty-state") return;
-      try {
-        const state = event.newValue ? JSON.parse(event.newValue) : null;
-        applyHudPayload(state);
-      } catch {
-        // ignore invalid payload
-      }
-    };
-
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, [isHudPage, players, ranking]);
-
-  useEffect(() => {
-    if (!isHudPage) return undefined;
-
-    let cancelled = false;
-
-    const pollHudApi = async () => {
-      try {
-        const response = await fetch(HUD_API_PATH, { cache: "no-store" });
-        if (cancelled) return;
-        if (response.status === 503) {
-          setHudSyncOnline(false);
-          return;
-        }
-        if (!response.ok) {
-          setHudSyncOnline(false);
-          return;
-        }
-        const payload = await response.json();
-        if (payload?.error) {
-          setHudSyncOnline(false);
-          return;
-        }
-        setHudSyncOnline(true);
-        const nextRanking = getRankingFromHudPayload(payload);
-        if (nextRanking?.length) setExternalRanking(nextRanking);
-      } catch {
-        if (!cancelled) setHudSyncOnline(false);
-      }
-    };
-
-    pollHudApi();
-    const intervalId = window.setInterval(pollHudApi, HUD_POLL_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(intervalId);
-    };
-  }, [isHudPage]);
-
-  useEffect(() => {
-    if (isHudPage) return;
-
-    const payload = {
-      type: "ranking-update",
-      ranking,
-      players,
-      tournamentName,
-      updatedAt: Date.now(),
-    };
-
-    publishHudState(payload).then((ok) => setHudSyncOnline(ok));
-    setExternalRanking(ranking);
-    hudChannelRef.current?.postMessage(payload);
-  }, [ranking, players, tournamentName, isHudPage]);
-
-  function openHudPage() {
-    if (typeof window === "undefined") return;
-    const payload = { type: "ranking-update", ranking, players, tournamentName, updatedAt: Date.now() };
-    publishHudState(payload);
-    window.open(getHudPageUrl(), "_blank", "popup=yes,width=1920,height=260");
-  }
-
-  async function copyObsHudLink() {
-    if (typeof window === "undefined") return;
-    const url = getHudPageUrl();
-    const payload = { type: "ranking-update", ranking, players, tournamentName, updatedAt: Date.now() };
-    await publishHudState(payload);
-    try {
-      await navigator.clipboard.writeText(url);
-      window.alert(
-        `Link copiado para o OBS:\n\n${url}\n\nFonte de Navegador:\n- Largura: 1920 / Altura: 120\n- Marque "Fundo personalizado" (transparência)\n\nMantenha o painel principal aberto em segundo plano.`,
-      );
-    } catch {
-      window.prompt("Copie o link do HUD para o OBS:", url);
-    }
-  }
+  }, [allTeamsDrafted, activeRoundPoolIds, teamOne, teamTwo, players]);
 
   function keepScrollPosition(callback) {
     const scrollX = window.scrollX;
@@ -1380,25 +1191,11 @@ export default function CS2BountyArenaApp() {
     rounds: RoundRecordsPanel(),
   };
 
-  if (isHudPage) {
-    return (
-      <div className="obs-overlay-root w-screen h-screen overflow-hidden bg-transparent text-white font-sans pointer-events-none">
-        {hudSyncOnline === false && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[60] rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-[10px] uppercase tracking-[0.2em] text-amber-200 font-black">
-            HUD offline — configure Upstash Redis na Vercel
-          </div>
-        )}
-        {HudTicker({ hideCloseButton: true, transparent: true, activeRanking: externalRanking, obsMode: true })}
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-[#040406] text-white font-sans overflow-x-hidden selection:bg-[#6d28ff]/40">
       <div className="fixed inset-0 pointer-events-none opacity-[0.06] bg-[radial-gradient(circle_at_center,#ffffff_1px,transparent_1px)] bg-[size:22px_22px]" />
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_0%,rgba(109,40,255,0.16),transparent_36%),linear-gradient(180deg,transparent,rgba(0,0,0,0.65))]" />
 
-      {showRankHud && HudTicker()}
       {showAdminPopup && AdminPopup()}
       {showTournamentResetConfirm && ConfirmModal({ title: "Resetar campeonato?", text: "Isso vai apagar os players e zerar moedas, estatísticas, times, fila, roleta, ranking e histórico do campeonato inteiro.", onCancel: () => setShowTournamentResetConfirm(false), onConfirm: confirmResetTournament })}
       {showWinnerPopup && WinnerPopup()}
@@ -1469,26 +1266,10 @@ export default function CS2BountyArenaApp() {
           {sectionOrder.map((sectionId) => SectionShell({ key: sectionId, id: sectionId, children: SECTION_COMPONENTS[sectionId] }))}
         </section>
 
-        <section className="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <section className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           <button onClick={() => setShowAdminPopup(true)} className="w-full bg-[#6d28ff]/15 hover:bg-[#6d28ff]/25 border border-[#6d28ff]/25 rounded-md p-4 font-black text-[#bda7ff] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Edit3 size={16} /> Editar textos / pontos</button>
-          <button onClick={() => setShowRankHud(true)} className="w-full bg-[#00ff95]/10 hover:bg-[#00ff95]/20 border border-[#00ff95]/20 rounded-md p-4 font-black text-[#00ff95] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Activity size={16} /> Abrir HUD Ranking</button>
-          <button onClick={openHudPage} className="w-full bg-[#10b981]/10 hover:bg-[#10b981]/20 border border-[#10b981]/20 rounded-md p-4 font-black text-[#10b981] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Activity size={16} /> Abrir HUD externa</button>
-          <button onClick={copyObsHudLink} className="w-full bg-[#10b981]/10 hover:bg-[#10b981]/20 border border-[#10b981]/20 rounded-md p-4 font-black text-[#10b981] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Activity size={16} /> Copiar link OBS</button>
-          <button onClick={() => setShowTournamentResetConfirm(true)} className="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-md p-4 font-black text-red-200 transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs md:col-span-2 xl:col-span-4"><RotateCcw size={16} /> Resetar campeonato</button>
+          <button onClick={() => setShowTournamentResetConfirm(true)} className="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-md p-4 font-black text-red-200 transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><RotateCcw size={16} /> Resetar campeonato</button>
         </section>
-        <p className="mt-2 text-center text-[10px] uppercase tracking-[0.22em] text-zinc-500">
-          OBS overlay: <span className="text-zinc-300">{getHudPageUrl() || "?hud=1"}</span> — fundo transparente, 1920×120, ative &quot;Fundo personalizado&quot; na fonte.
-        </p>
-        {hudSyncOnline === false && (
-          <p className="mt-1 text-center text-[10px] uppercase tracking-[0.18em] text-amber-400 font-black">
-            Deploy Vercel: conecte Upstash Redis (Storage) para o OBS receber o ranking ao vivo.
-          </p>
-        )}
-        {hudSyncOnline === true && (
-          <p className="mt-1 text-center text-[10px] uppercase tracking-[0.18em] text-[#00ff95] font-black">
-            Sync OBS online — ranking publicado na API.
-          </p>
-        )}
 
         <section className="mt-4 flex flex-col gap-4">
           <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg p-4 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
@@ -1502,77 +1283,6 @@ export default function CS2BountyArenaApp() {
 
   function TeamHeader({ side, name, tag, right }) {
     return <div className={cx("min-w-0", right && "text-right")}><div className="text-[10px] uppercase tracking-[0.4em] text-zinc-600 mb-1 sm:mb-2">{side}</div><div className={cx("flex items-center gap-3 min-w-0", right && "justify-end")}><div className={cx("hidden sm:flex h-12 w-12 border border-[#6d28ff]/50 bg-[#6d28ff]/10 items-center justify-center text-[10px] text-[#bda7ff] uppercase tracking-[0.2em]", right && "order-2")}>{tag}</div><h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight truncate drop-shadow-[4px_4px_0_rgba(109,40,255,0.35)]">{name}</h2></div></div>;
-  }
-
-  function HudTicker({ hideCloseButton = false, transparent = false, activeRanking = ranking, obsMode = false } = {}) {
-    const safeRanking = Array.isArray(activeRanking) ? activeRanking : [];
-    const duplicatedRanking = safeRanking.length ? [...safeRanking, ...safeRanking] : [];
-
-    return (
-      <div className="fixed left-0 right-0 bottom-0 z-50 pointer-events-none">
-        <div className={cx("mx-auto max-w-[1920px]", obsMode ? "px-0 pb-0" : "px-4 pb-4")}>
-          <div
-            className={cx(
-              "relative overflow-hidden rounded-xl border border-[#6d28ff]/40",
-              obsMode
-                ? "bg-[#050507]/90 shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
-                : transparent
-                  ? "bg-transparent"
-                  : "bg-[#050507]/92 backdrop-blur-md shadow-[0_0_50px_rgba(109,40,255,0.25)]",
-            )}
-          >
-            <div className={cx("grid items-center min-h-[78px]", hideCloseButton ? "grid-cols-[190px_1fr]" : "grid-cols-[190px_1fr_96px]")}>
-              <div
-                className={cx(
-                  "relative z-10 h-full flex flex-col justify-center px-5 border-r border-white/10",
-                  obsMode ? "bg-[#6d28ff]/30" : transparent ? "bg-[#6d28ff]/35" : "bg-[#6d28ff]/18",
-                )}
-              >
-                <div className="text-[10px] uppercase tracking-[0.32em] text-[#00ff95] font-black">Live rank</div>
-                <div className="text-2xl font-black uppercase tracking-tight text-white">Bounty</div>
-              </div>
-
-              <div className="relative overflow-hidden whitespace-nowrap h-full flex items-center">
-                {safeRanking.length ? (
-                  <motion.div
-                    key={safeRanking.map((p) => `${p.id}-${p.coins}-${p.wins}-${p.losses}`).join("|")}
-                    className="flex items-center gap-8 px-8 min-w-max"
-                    initial={{ x: "0%" }}
-                    animate={{ x: "-50%" }}
-                    transition={{ repeat: Infinity, repeatType: "loop", duration: Math.max(18, safeRanking.length * 3.2), ease: "linear" }}
-                  >
-                    {duplicatedRanking.map((player, index) => (
-                      <div key={`${player.id}-${index}`} className="inline-flex items-center gap-3">
-                        <span className="text-zinc-500 text-sm font-black">#{(index % safeRanking.length) + 1}</span>
-                        <span className="text-white text-xl font-black uppercase tracking-wide">{player.name}</span>
-                        <span className="text-[#00ff95] text-2xl font-black">{player.coins}</span>
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-500">moedas</span>
-                        <span className="text-zinc-700">•</span>
-                        <span className="text-[11px] uppercase tracking-[0.18em] text-zinc-400">{player.wins}V/{player.losses}D</span>
-                        <span className="text-zinc-700">|</span>
-                      </div>
-                    ))}
-                  </motion.div>
-                ) : (
-                  <div className="px-8 text-[12px] uppercase tracking-[0.24em] text-zinc-500 font-black">
-                    Aguardando players no ranking
-                  </div>
-                )}
-              </div>
-
-              {!hideCloseButton && (
-                <button
-                  onClick={() => setShowRankHud(false)}
-                  className="relative z-20 pointer-events-auto h-full border-l border-white/10 bg-white/[0.04] hover:bg-white/[0.1] text-[10px] uppercase tracking-[0.18em] font-black text-zinc-400 hover:text-white transition-all"
-                >
-                  Fechar
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
   }
 
   function AdminPopup() {

@@ -11,7 +11,6 @@ O **CS2 Bounty Web** é um sistema competitivo de sorteio automático para parti
 - sistema de ranking
 - pontuação bounty
 - histórico de rodadas
-- HUD externa para OBS
 - gerenciamento de estatísticas
 - controle competitivo de campeonatos
 
@@ -84,7 +83,6 @@ Cada player possui:
 
 O admin pode alterar a pontuação de:
 
-
 | Evento      | Descrição       |
 | ----------- | --------------- |
 | Win         | Vitória         |
@@ -95,7 +93,6 @@ O admin pode alterar a pontuação de:
 | Zeus Death  | Morte por Zeus  |
 | ACE         | Fazer ACE       |
 | ACE Victim  | Morrer para ACE |
-
 
 ---
 
@@ -179,78 +176,6 @@ Exibe:
 
 ---
 
-# 🎥 HUD Externa para OBS
-
-O sistema possui:
-
-- HUD transparente
-- atualização em tempo real
-- overlay para stream
-- ranking ao vivo
-- sincronização via API local (`/api/hud`) para o OBS não depender da mesma aba do Chrome
-
----
-
-## Como usar no OBS (recomendado)
-
-1. Inicie o app com `npm run dev` (ou `npm run preview` após o build).
-2. No painel principal, clique em **Copiar link OBS**.
-3. No OBS, adicione uma **Fonte de Navegador** com a URL:
-
-```txt
-http://localhost:5173/?hud=1
-
-```
-
-4. Mantenha o painel principal aberto em qualquer aba do navegador (pode ficar em segundo plano ou minimizado).
-5. O ranking no OBS atualiza sozinho a cada ~1,5s via API local.
-
-### Transparência (overlay)
-
-Na **Fonte de Navegador** do OBS:
-
-| Campo | Valor sugerido |
-|-------|----------------|
-| Largura | `1920` |
-| Altura | `120` |
-| Fundo personalizado | **Ativado** (checkbox de transparência) |
-
-CSS customizado (opcional, se ainda aparecer fundo preto):
-
-```css
-body { background-color: rgba(0,0,0,0) !important; }
-html, #root { background: transparent !important; }
-```
-
-A página `?hud=1` deixa o fundo da cena **100% transparente**; só a barra do ranking fica visível.
-
-> O OBS usa um navegador separado: `localStorage` entre Chrome e OBS não é compartilhado. Por isso o link `?hud=1` consulta a API `/api/hud`.
-
----
-
-# ▲ Deploy na Vercel + OBS ao vivo
-
-Na Vercel o site é estático: a API `/api/hud` do `npm run dev` **não existe** em produção. Para o OBS atualizar na URL publicada (ex.: `https://seu-app.vercel.app/?hud=1`), configure **Upstash Redis** (grátis):
-
-1. [Vercel Dashboard](https://vercel.com) → seu projeto → **Storage** → **Create Database** → **Upstash Redis**
-2. **Connect** ao projeto (cria `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` automaticamente)
-3. **Redeploy** o projeto
-4. Painel principal: `https://seu-app.vercel.app` (atualiza o ranking)
-5. OBS Browser Source: `https://seu-app.vercel.app/?hud=1` (lê o ranking a cada ~1,5s)
-
-### URLs de exemplo
-
-| Uso | URL |
-|-----|-----|
-| Controle do torneio | `https://seu-app.vercel.app` |
-| Overlay OBS | `https://seu-app.vercel.app/?hud=1` |
-
-Se o Redis não estiver configurado, a HUD no OBS mostra aviso **“HUD offline”** e o painel exibe alerta amarelo.
-
-**Local (`npm run dev`):** não precisa de Redis; o Vite usa memória em `/api/hud`.
-
----
-
 # 💾 Salvamento Automático
 
 A aplicação salva automaticamente:
@@ -267,7 +192,6 @@ Utilizando:
 
 ```txt
 localStorage
-
 ```
 
 Mesmo atualizando a página:
@@ -292,7 +216,6 @@ Mesmo atualizando a página:
 
 ```bash
 git clone https://github.com/SEU-USUARIO/cs2-bounty-web.git
-
 ```
 
 ---
@@ -301,7 +224,6 @@ git clone https://github.com/SEU-USUARIO/cs2-bounty-web.git
 
 ```bash
 cd cs2-bounty-web
-
 ```
 
 ---
@@ -310,7 +232,6 @@ cd cs2-bounty-web
 
 ```bash
 npm install
-
 ```
 
 ---
@@ -319,7 +240,6 @@ npm install
 
 ```bash
 npm run dev
-
 ```
 
 ---
@@ -328,7 +248,6 @@ npm run dev
 
 ```txt
 http://localhost:5173
-
 ```
 
 ---
@@ -337,7 +256,6 @@ http://localhost:5173
 
 ```bash
 npm run build
-
 ```
 
 ---
@@ -349,7 +267,6 @@ src/
  ├── App.jsx
  ├── main.jsx
  ├── index.css
-
 ```
 
 ---
@@ -368,7 +285,6 @@ Nova rodada:
 Vencedor + fila → novo sorteio
 
 Repete continuamente
-
 ```
 
 ---
@@ -379,8 +295,6 @@ Repete continuamente
 - roleta 3D
 - estilo competitivo
 - visual inspirado em BLAST/Faceit
-- HUD moderna
-- overlays neon
 - efeitos glow
 - layout responsivo
 
@@ -535,66 +449,6 @@ Shows:
 
 ---
 
-# 🎥 OBS External HUD
-
-Includes:
-
-- transparent overlay
-- live updates
-- real-time ranking
-- stream-ready HUD
-- local API sync (`/api/hud`) so OBS does not share Chrome tab storage
-
----
-
-## OBS setup (recommended)
-
-1. Run `npm run dev` (or `npm run preview` after build).
-2. In the main panel, click **Copiar link OBS**.
-3. In OBS, add a **Browser Source** with:
-
-```txt
-http://localhost:5173/?hud=1
-
-```
-
-4. Keep the main panel open in any browser tab (background/minimized is fine).
-5. OBS polls `/api/hud` about every 1.5s for live ranking updates.
-
-### Transparent overlay
-
-In OBS **Browser Source**:
-
-| Setting | Suggested value |
-|---------|-----------------|
-| Width | `1920` |
-| Height | `120` |
-| Custom CSS / transparent background | **Enabled** |
-
-Optional custom CSS if a black background remains:
-
-```css
-body { background-color: rgba(0,0,0,0) !important; }
-html, #root { background: transparent !important; }
-```
-
-The `?hud=1` page keeps the scene background fully transparent; only the ranking bar is visible.
-
----
-
-# ▲ Vercel deploy + live OBS sync
-
-On Vercel the app is static: the dev-only `/api/hud` middleware is **not** available in production. For live OBS updates on your deployed URL, add **Upstash Redis** (free):
-
-1. Vercel Dashboard → your project → **Storage** → **Upstash Redis** → **Connect**
-2. Redeploy
-3. Control panel: `https://your-app.vercel.app`
-4. OBS Browser Source: `https://your-app.vercel.app/?hud=1`
-
-Without Redis, the HUD shows an offline warning. Local `npm run dev` works without Redis.
-
----
-
 # 💾 Automatic Save System
 
 The application automatically stores:
@@ -610,7 +464,6 @@ Using:
 
 ```txt
 localStorage
-
 ```
 
 Refreshing the page does NOT reset the tournament.
@@ -633,7 +486,6 @@ Refreshing the page does NOT reset the tournament.
 
 ```bash
 git clone https://github.com/YOUR-USER/cs2-bounty-web.git
-
 ```
 
 ---
@@ -642,7 +494,6 @@ git clone https://github.com/YOUR-USER/cs2-bounty-web.git
 
 ```bash
 npm install
-
 ```
 
 ---
@@ -651,7 +502,6 @@ npm install
 
 ```bash
 npm run dev
-
 ```
 
 ---
@@ -660,7 +510,6 @@ npm run dev
 
 ```txt
 http://localhost:5173
-
 ```
 
 ---
@@ -669,7 +518,6 @@ http://localhost:5173
 
 ```bash
 npm run build
-
 ```
 
 ---
@@ -688,7 +536,6 @@ Next round:
 Winner + queue → reshuffle
 
 Repeat forever
-
 ```
 
 ---
@@ -700,7 +547,4 @@ Repeat forever
 - neon competitive UI
 - BLAST-inspired design
 - responsive layout
-- modern HUD
-- live overlays
 - glow effects
-
