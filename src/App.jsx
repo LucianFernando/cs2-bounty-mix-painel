@@ -173,12 +173,6 @@ export default function CS2BountyArenaApp() {
   const resetTarget = players.find((player) => player.id === resetTargetId);
   const liveDescription = tournamentDescription.replace("Rodada #1", `Rodada #${round}`);
   const isHudPage = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("hud") === "1";
-<<<<<<< HEAD
-
-  function openHudPage() {
-    if (typeof window === "undefined") return;
-    window.open(`${window.location.origin}${window.location.pathname}?hud=1`, "_blank");
-=======
   const [externalRanking, setExternalRanking] = useState(() => loadHudState()?.ranking ?? ranking);
   const hudChannelRef = useRef(null);
 
@@ -255,7 +249,6 @@ export default function CS2BountyArenaApp() {
     if (typeof window === "undefined") return;
     saveHudState({ type: "ranking-update", ranking, players, tournamentName, updatedAt: Date.now() });
     window.open(`${window.location.origin}${window.location.pathname}?hud=1`, "_blank", "popup=yes,width=1920,height=260");
->>>>>>> 8bef99d (att external hud)
   }
 
   function keepScrollPosition(callback) {
@@ -745,13 +738,8 @@ export default function CS2BountyArenaApp() {
 
   if (isHudPage) {
     return (
-<<<<<<< HEAD
-      <div className="min-h-screen bg-transparent text-white font-sans overflow-hidden">
-        {HudTicker()}
-=======
       <div className="w-screen h-screen bg-transparent text-white font-sans overflow-hidden">
         {HudTicker({ hideCloseButton: true, transparent: true, activeRanking: externalRanking, obsMode: true })}
->>>>>>> 8bef99d (att external hud)
       </div>
     );
   }
