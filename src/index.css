@@ -12,3 +12,13 @@ body,
   background: #040406;
   color: white;
 }
+
+/* Overlay OBS: fundo 100% transparente (só a barra do HUD fica visível) */
+html.obs-hud,
+html.obs-hud body,
+html.obs-hud #root {
+  background: transparent !important;
+  background-color: transparent !important;
+  min-height: 100%;
+  overflow: hidden;
+}

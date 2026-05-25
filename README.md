@@ -187,24 +187,44 @@ O sistema possui:
 - atualização em tempo real
 - overlay para stream
 - ranking ao vivo
+- sincronização via API local (`/api/hud`) para o OBS não depender da mesma aba do Chrome
 
 ---
 
-## Como abrir a HUD
+## Como usar no OBS (recomendado)
 
-Clique no botão:
-
-```txt
-Abrir HUD
-
-```
-
-ou acesse:
+1. Inicie o app com `npm run dev` (ou `npm run preview` após o build).
+2. No painel principal, clique em **Copiar link OBS**.
+3. No OBS, adicione uma **Fonte de Navegador** com a URL:
 
 ```txt
 http://localhost:5173/?hud=1
 
 ```
+
+4. Mantenha o painel principal aberto em qualquer aba do navegador (pode ficar em segundo plano ou minimizado).
+5. O ranking no OBS atualiza sozinho a cada ~1,5s via API local.
+
+### Transparência (overlay)
+
+Na **Fonte de Navegador** do OBS:
+
+| Campo | Valor sugerido |
+|-------|----------------|
+| Largura | `1920` |
+| Altura | `120` |
+| Fundo personalizado | **Ativado** (checkbox de transparência) |
+
+CSS customizado (opcional, se ainda aparecer fundo preto):
+
+```css
+body { background-color: rgba(0,0,0,0) !important; }
+html, #root { background: transparent !important; }
+```
+
+A página `?hud=1` deixa o fundo da cena **100% transparente**; só a barra do ranking fica visível.
+
+> O OBS usa um navegador separado: `localStorage` entre Chrome e OBS não é compartilhado. Por isso o link `?hud=1` consulta o servidor Vite em `/api/hud`.
 
 ---
 
@@ -500,17 +520,42 @@ Includes:
 - live updates
 - real-time ranking
 - stream-ready HUD
+- local API sync (`/api/hud`) so OBS does not share Chrome tab storage
 
 ---
 
-## Open HUD
+## OBS setup (recommended)
 
-Use:
+1. Run `npm run dev` (or `npm run preview` after build).
+2. In the main panel, click **Copiar link OBS**.
+3. In OBS, add a **Browser Source** with:
 
 ```txt
 http://localhost:5173/?hud=1
 
 ```
+
+4. Keep the main panel open in any browser tab (background/minimized is fine).
+5. OBS polls `/api/hud` about every 1.5s for live ranking updates.
+
+### Transparent overlay
+
+In OBS **Browser Source**:
+
+| Setting | Suggested value |
+|---------|-----------------|
+| Width | `1920` |
+| Height | `120` |
+| Custom CSS / transparent background | **Enabled** |
+
+Optional custom CSS if a black background remains:
+
+```css
+body { background-color: rgba(0,0,0,0) !important; }
+html, #root { background: transparent !important; }
+```
+
+The `?hud=1` page keeps the scene background fully transparent; only the ranking bar is visible.
 
 ---
 
