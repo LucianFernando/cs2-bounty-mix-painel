@@ -223,13 +223,14 @@ function getRankingFromHudPayload(payload) {
 async function publishHudState(payload) {
   saveHudState(payload);
   try {
-    await fetch(HUD_API_PATH, {
+    const response = await fetch(HUD_API_PATH, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    return response.ok;
   } catch {
-    // API offline (ex.: build estático) — fallback via localStorage no mesmo navegador
+    return false;
   }
 }
 
@@ -453,6 +454,7 @@ export default function CS2BountyArenaApp() {
     });
   }, [isHudPage, allTeamsDrafted, activeRoundPoolIds, teamOne, teamTwo, players]);
   const [externalRanking, setExternalRanking] = useState(() => loadHudState()?.ranking ?? ranking);
+  const [hudSyncOnline, setHudSyncOnline] = useState(null);
   const hudChannelRef = useRef(null);
 
   useEffect(() => {
@@ -510,12 +512,21 @@ export default function CS2BountyArenaApp() {
     const pollHudApi = async () => {
       try {
         const response = await fetch(HUD_API_PATH, { cache: "no-store" });
-        if (!response.ok || cancelled) return;
+        if (cancelled) return;
+        if (response.status === 503) {
+          setHudSyncOnline(false);
+          return;
+        }
+        if (!response.ok) {
+          setHudSyncOnline(false);
+          return;
+        }
+        setHudSyncOnline(true);
         const payload = await response.json();
         const nextRanking = getRankingFromHudPayload(payload);
         if (nextRanking) setExternalRanking(nextRanking);
       } catch {
-        // Servidor local indisponível
+        if (!cancelled) setHudSyncOnline(false);
       }
     };
 
@@ -538,7 +549,7 @@ export default function CS2BountyArenaApp() {
       updatedAt: Date.now(),
     };
 
-    publishHudState(payload);
+    publishHudState(payload).then((ok) => setHudSyncOnline(ok));
     setExternalRanking(ranking);
     hudChannelRef.current?.postMessage(payload);
   }, [ranking, players, tournamentName, isHudPage]);
@@ -1368,6 +1379,11 @@ export default function CS2BountyArenaApp() {
   if (isHudPage) {
     return (
       <div className="obs-overlay-root w-screen h-screen overflow-hidden bg-transparent text-white font-sans pointer-events-none">
+        {hudSyncOnline === false && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[60] rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-[10px] uppercase tracking-[0.2em] text-amber-200 font-black">
+            HUD offline — configure Upstash Redis na Vercel
+          </div>
+        )}
         {HudTicker({ hideCloseButton: true, transparent: true, activeRanking: externalRanking, obsMode: true })}
       </div>
     );
@@ -1459,6 +1475,16 @@ export default function CS2BountyArenaApp() {
         <p className="mt-2 text-center text-[10px] uppercase tracking-[0.22em] text-zinc-500">
           OBS overlay: <span className="text-zinc-300">{getHudPageUrl() || "?hud=1"}</span> — fundo transparente, 1920×120, ative &quot;Fundo personalizado&quot; na fonte.
         </p>
+        {hudSyncOnline === false && (
+          <p className="mt-1 text-center text-[10px] uppercase tracking-[0.18em] text-amber-400 font-black">
+            Deploy Vercel: conecte Upstash Redis (Storage) para o OBS receber o ranking ao vivo.
+          </p>
+        )}
+        {hudSyncOnline === true && (
+          <p className="mt-1 text-center text-[10px] uppercase tracking-[0.18em] text-[#00ff95] font-black">
+            Sync OBS online — ranking publicado na API.
+          </p>
+        )}
 
         <section className="mt-4 flex flex-col gap-4">
           <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg p-4 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">

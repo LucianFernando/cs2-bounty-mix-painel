@@ -224,7 +224,30 @@ html, #root { background: transparent !important; }
 
 A página `?hud=1` deixa o fundo da cena **100% transparente**; só a barra do ranking fica visível.
 
-> O OBS usa um navegador separado: `localStorage` entre Chrome e OBS não é compartilhado. Por isso o link `?hud=1` consulta o servidor Vite em `/api/hud`.
+> O OBS usa um navegador separado: `localStorage` entre Chrome e OBS não é compartilhado. Por isso o link `?hud=1` consulta a API `/api/hud`.
+
+---
+
+# ▲ Deploy na Vercel + OBS ao vivo
+
+Na Vercel o site é estático: a API `/api/hud` do `npm run dev` **não existe** em produção. Para o OBS atualizar na URL publicada (ex.: `https://seu-app.vercel.app/?hud=1`), configure **Upstash Redis** (grátis):
+
+1. [Vercel Dashboard](https://vercel.com) → seu projeto → **Storage** → **Create Database** → **Upstash Redis**
+2. **Connect** ao projeto (cria `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` automaticamente)
+3. **Redeploy** o projeto
+4. Painel principal: `https://seu-app.vercel.app` (atualiza o ranking)
+5. OBS Browser Source: `https://seu-app.vercel.app/?hud=1` (lê o ranking a cada ~1,5s)
+
+### URLs de exemplo
+
+| Uso | URL |
+|-----|-----|
+| Controle do torneio | `https://seu-app.vercel.app` |
+| Overlay OBS | `https://seu-app.vercel.app/?hud=1` |
+
+Se o Redis não estiver configurado, a HUD no OBS mostra aviso **“HUD offline”** e o painel exibe alerta amarelo.
+
+**Local (`npm run dev`):** não precisa de Redis; o Vite usa memória em `/api/hud`.
 
 ---
 
@@ -556,6 +579,19 @@ html, #root { background: transparent !important; }
 ```
 
 The `?hud=1` page keeps the scene background fully transparent; only the ranking bar is visible.
+
+---
+
+# ▲ Vercel deploy + live OBS sync
+
+On Vercel the app is static: the dev-only `/api/hud` middleware is **not** available in production. For live OBS updates on your deployed URL, add **Upstash Redis** (free):
+
+1. Vercel Dashboard → your project → **Storage** → **Upstash Redis** → **Connect**
+2. Redeploy
+3. Control panel: `https://your-app.vercel.app`
+4. OBS Browser Source: `https://your-app.vercel.app/?hud=1`
+
+Without Redis, the HUD shows an offline warning. Local `npm run dev` works without Redis.
 
 ---
 
