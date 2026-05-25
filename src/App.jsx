@@ -22,12 +22,12 @@ const DEFAULT_SECTIONS = [
   "roulette",
   "lastPicked",
   "destination",
-  "config",
   "players",
   "draftOrder",
   "stats",
   "ranking",
   "history",
+  "config",
 ];
 
 const SECTION_LABELS = {
@@ -342,9 +342,9 @@ export default function CS2BountyArenaApp() {
         className={cx("scroll-mt-24", layoutEditMode && "cursor-move ring-1 ring-[#6d28ff]/40 rounded-xl")}
       >
         {layoutEditMode && (
-          <div className="mb-2 flex items-center justify-between rounded-lg border border-[#6d28ff]/30 bg-[#6d28ff]/10 px-3 py-2 text-xs font-black uppercase tracking-[0.18em] text-[#bda7ff]">
-            <span className="flex items-center gap-2"><GripVertical size={16} /> Arraste para reordenar</span>
+          <div className="mb-2 flex flex-col items-center justify-center gap-2 rounded-lg border border-[#6d28ff]/30 bg-[#6d28ff]/10 px-3 py-2 text-xs font-black uppercase tracking-[0.18em] text-[#bda7ff]">
             <span>{SECTION_LABELS[id]}</span>
+            <span className="flex items-center gap-2"><GripVertical size={16} /> Arraste para reordenar</span>
           </div>
         )}
         {children}
@@ -470,7 +470,7 @@ export default function CS2BountyArenaApp() {
   function RankingPanel({ compact = false } = {}) {
     return (
       <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden min-w-0">
-        <PanelHeader icon={<Trophy size={14} className="text-[#6d28ff]" />} title="Ranking" right="Top moedas" />
+        <PanelHeader icon={<Trophy size={14} className="text-[#6d28ff]" />} title="Ranking" />
         <div className={cx("p-3 space-y-2 overflow-auto", compact ? "max-h-[360px]" : "max-h-[520px]")}> 
           {ranking.map((player, index) => (
             <motion.div layout key={player.id} className="grid grid-cols-[34px_1fr_64px] items-center gap-2 bg-white/[0.025] border border-white/5 rounded-md px-3 py-2">
@@ -489,9 +489,8 @@ export default function CS2BountyArenaApp() {
 
   function PanelHeader({ icon, title, right }) {
     return (
-      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between">
+      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-center">
         <h2 className="text-[11px] uppercase tracking-[0.25em] text-zinc-400 font-black flex items-center gap-2">{icon}{title}</h2>
-        {right && <span className="text-[10px] text-zinc-600 uppercase tracking-[0.18em]">{right}</span>}
       </div>
     );
   }
@@ -499,7 +498,7 @@ export default function CS2BountyArenaApp() {
   function LastPickedPanel() {
     return (
       <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden text-center">
-        <PanelHeader title="Último sorteado" right={`#${draftedIds.length}`} />
+        <PanelHeader title="Último sorteado" />
         <div className="p-6">
           <div className="mx-auto w-20 h-20 rounded-full border-2 border-[#6d28ff] bg-[#6d28ff]/20 flex items-center justify-center shadow-[0_0_30px_rgba(109,40,255,0.45)]">
             <Users size={36} className="text-[#bda7ff]" />
@@ -557,7 +556,7 @@ export default function CS2BountyArenaApp() {
   function PlayersPanel() {
     return (
       <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
-        <PanelHeader title="Players" right={players.length} />
+        <PanelHeader title="Players" />
         <div className="p-4 space-y-3">
           <div className="grid grid-cols-[1fr_82px] gap-2">
             <input value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && addPlayer()} placeholder="Nome" className="bg-black/40 border border-white/10 rounded-md px-3 py-3 text-sm outline-none focus:border-[#6d28ff] min-w-0" />
@@ -575,7 +574,7 @@ export default function CS2BountyArenaApp() {
   function DraftOrderPanel() {
     return (
       <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
-        <PanelHeader title="Ordem do sorteio" right={`${draftedIds.length}/${players.length}`} />
+        <PanelHeader title="Ordem do sorteio" />
         <div className="p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
           <DraftGroup label={teamOneName} ids={teamOne} color="purple" offset={0} />
           <DraftGroup label={teamTwoName} ids={teamTwo} color="blue" offset={teamSize} />
@@ -604,7 +603,7 @@ export default function CS2BountyArenaApp() {
   function ScoreboardTable() {
     return (
       <div className="bg-[#07070b] border border-white/5 rounded-lg overflow-hidden min-w-0">
-        <PanelHeader title="Estatísticas" right="Scoreboard" />
+        <PanelHeader title="Estatísticas" />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] text-sm">
             <thead><tr className="bg-white/[0.025] border-b border-white/5 text-zinc-500 text-[10px] uppercase tracking-[0.18em]"><th className="text-left p-3 w-[180px]">Player</th><th className="text-center p-3">Moedas</th><th className="text-center p-3">W/L</th><th className="text-center p-3">Faca</th><th className="text-center p-3">Zeus</th><th className="text-center p-3">Ace</th><th className="text-center p-3">Manual</th><th className="text-center p-3">Eventos</th></tr></thead>
@@ -618,7 +617,7 @@ export default function CS2BountyArenaApp() {
   function HistoryPanel() {
     return (
       <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
-        <PanelHeader icon={<Activity size={14} className="text-[#00ff95]" />} title="Histórico" right="Live log" />
+        <PanelHeader icon={<Activity size={14} className="text-[#00ff95]" />} title="Histórico" />
         <div className="p-3 space-y-2 max-h-[280px] overflow-auto">
           {history.length ? history.map((item) => <div key={item.id} className="bg-white/[0.025] border border-white/5 rounded-md p-3 text-xs leading-relaxed text-zinc-400">{item.text}</div>) : <div className="text-zinc-600 text-sm text-center py-10">Ainda não há eventos.</div>}
         </div>
@@ -682,10 +681,6 @@ export default function CS2BountyArenaApp() {
         </nav>
 
         <section className="mt-4 flex flex-col gap-4">
-          <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg p-4 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
-            <div><div className="text-[10px] uppercase tracking-[0.3em] text-[#00ff95] font-black">Layout</div><div className="text-sm text-zinc-400 mt-1">Ative o modo edição e arraste qualquer seção para mudar a ordem.</div></div>
-            <div className="flex gap-2"><button onClick={() => setLayoutEditMode((current) => !current)} className={cx("rounded-md px-4 py-3 text-xs font-black uppercase tracking-[0.18em] border transition-all", layoutEditMode ? "bg-[#6d28ff] border-[#6d28ff] text-white" : "bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]")}>{layoutEditMode ? "Sair do modo edição" : "Editar layout"}</button><button onClick={() => setSectionOrder(DEFAULT_SECTIONS)} className="rounded-md px-4 py-3 text-xs font-black uppercase tracking-[0.18em] border bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]">Ordem padrão</button></div>
-          </div>
           {sectionOrder.map((sectionId) => SectionShell({ key: sectionId, id: sectionId, children: SECTION_COMPONENTS[sectionId] }))}
         </section>
 
@@ -693,6 +688,13 @@ export default function CS2BountyArenaApp() {
           <button onClick={() => setShowAdminPopup(true)} className="w-full bg-[#6d28ff]/15 hover:bg-[#6d28ff]/25 border border-[#6d28ff]/25 rounded-md p-4 font-black text-[#bda7ff] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Edit3 size={16} /> Editar textos / pontos</button>
           <button onClick={() => setShowRankHud(true)} className="w-full bg-[#00ff95]/10 hover:bg-[#00ff95]/20 border border-[#00ff95]/20 rounded-md p-4 font-black text-[#00ff95] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Activity size={16} /> Abrir HUD Ranking</button>
           <button onClick={() => setShowTournamentResetConfirm(true)} className="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-md p-4 font-black text-red-200 transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><RotateCcw size={16} /> Resetar campeonato</button>
+        </section>
+
+        <section className="mt-4 flex flex-col gap-4">
+          <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg p-4 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+            <div><div className="text-[10px] uppercase tracking-[0.3em] text-[#00ff95] font-black">Layout</div><div className="text-sm text-zinc-400 mt-1">Ative o modo edição e arraste qualquer seção para mudar a ordem.</div></div>
+            <div className="flex gap-2"><button onClick={() => setLayoutEditMode((current) => !current)} className={cx("rounded-md px-4 py-3 text-xs font-black uppercase tracking-[0.18em] border transition-all", layoutEditMode ? "bg-[#6d28ff] border-[#6d28ff] text-white" : "bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]")}>{layoutEditMode ? "Sair do modo edição" : "Editar layout"}</button><button onClick={() => setSectionOrder(DEFAULT_SECTIONS)} className="rounded-md px-4 py-3 text-xs font-black uppercase tracking-[0.18em] border bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]">Ordem padrão</button></div>
+          </div>
         </section>
       </main>
     </div>
