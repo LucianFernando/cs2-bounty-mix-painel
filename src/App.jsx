@@ -1,0 +1,800 @@
+import { useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, Minus, Shuffle, Trophy, RotateCcw, Trash2, Users, Activity, Shield, Edit3, GripVertical, Settings, Target } from "lucide-react";
+
+const POINTS = {
+  win: 8,
+  loss: -8,
+  knifeKill: 3,
+  knifeDeath: -3,
+  zeusKill: 3,
+  zeusDeath: -3,
+  ace: 5,
+  aceVictim: -1,
+};
+
+function createId() {
+  return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+const initialPlayers = [
+  "Lucian",
+  "Rush",
+  "Dust",
+  "Ghost",
+  "Inferno",
+  "Nuke",
+  "Ancient",
+  "Mirage",
+  "Train",
+  "Vertigo",
+  "Overpass",
+  "Cache",
+  "Cobble",
+  "Anubis",
+  "Office",
+].map((name, index) => ({
+  id: createId(),
+  name,
+  buyin: 60,
+  coins: index === 0 ? 16 : 0,
+  wins: 0,
+  losses: 0,
+  knifeKills: 0,
+  knifeDeaths: 0,
+  zeusKills: 0,
+  zeusDeaths: 0,
+  aces: 0,
+  aceDeaths: 0,
+}));
+
+const DEFAULT_SECTIONS = [
+  "roulette",
+  "lastPicked",
+  "destination",
+  "config",
+  "players",
+  "draftOrder",
+  "stats",
+  "ranking",
+  "history",
+];
+
+const SECTION_LABELS = {
+  roulette: "Roleta",
+  lastPicked: "Último sorteado",
+  destination: "Destino atual",
+  config: "Configurações",
+  players: "Players",
+  draftOrder: "Ordem do sorteio",
+  stats: "Estatísticas",
+  ranking: "Ranking",
+  history: "Histórico",
+};
+
+function cx(...classes) {
+  return classes.filter(Boolean).join(" ");
+}
+
+function statButtonClass(type = "default") {
+  const base = "min-h-9 rounded-md px-2 py-2 text-[10px] font-black uppercase tracking-[0.12em] transition-all border active:scale-95 leading-tight";
+  if (type === "plus") return `${base} bg-[#00ff95]/10 text-[#00ff95] border-[#00ff95]/20 hover:bg-[#00ff95]/20`;
+  if (type === "minus") return `${base} bg-red-500/10 text-red-300 border-red-500/20 hover:bg-red-500/20`;
+  if (type === "purple") return `${base} bg-[#6d28ff]/15 text-[#bda7ff] border-[#6d28ff]/25 hover:bg-[#6d28ff]/25`;
+  return `${base} bg-white/[0.04] text-zinc-300 border-white/10 hover:bg-white/[0.08]`;
+}
+
+export default function CS2BountyArenaApp() {
+  const [players, setPlayers] = useState(initialPlayers);
+  const [newName, setNewName] = useState("");
+  const [buyin, setBuyin] = useState(60);
+  const [teamSize, setTeamSize] = useState(5);
+  const [teamOne, setTeamOne] = useState([]);
+  const [teamTwo, setTeamTwo] = useState([]);
+  const [waiting, setWaiting] = useState([]);
+  const [round, setRound] = useState(1);
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [rouletteName, setRouletteName] = useState("PRONTO");
+  const [highlightedWinner, setHighlightedWinner] = useState(null);
+  const [draftedIds, setDraftedIds] = useState([]);
+  const [wheelRotation, setWheelRotation] = useState(0);
+  const [history, setHistory] = useState([]);
+  const [showRankHud, setShowRankHud] = useState(false);
+  const [showAdminPopup, setShowAdminPopup] = useState(false);
+  const [showTournamentResetConfirm, setShowTournamentResetConfirm] = useState(false);
+  const [resetTargetId, setResetTargetId] = useState(null);
+  const [layoutEditMode, setLayoutEditMode] = useState(false);
+  const [draggingSection, setDraggingSection] = useState(null);
+  const [sectionOrder, setSectionOrder] = useState(DEFAULT_SECTIONS);
+
+  const [tournamentName, setTournamentName] = useState("KNLS CLUB BOUNTY SYSTEM");
+  const [teamOneName, setTeamOneName] = useState("TEAM 1");
+  const [teamTwoName, setTeamTwoName] = useState("TEAM 2");
+  const [tournamentDescription, setTournamentDescription] = useState("Melhor de 1 • LAN • Rodada #1");
+  const [bannerUrl, setBannerUrl] = useState("");
+  const [pointsConfig, setPointsConfig] = useState(POINTS);
+
+  const ranking = useMemo(() => {
+    return [...players].sort((a, b) => b.coins - a.coins || b.wins - a.wins || a.name.localeCompare(b.name));
+  }, [players]);
+
+  const prizePool = useMemo(() => players.reduce((sum, player) => sum + Number(player.buyin || 0), 0), [players]);
+  const wheelPlayers = useMemo(() => players.filter((player) => !draftedIds.includes(player.id)), [players, draftedIds]);
+  const allTeamsDrafted = teamOne.length >= teamSize && teamTwo.length >= teamSize;
+
+  const nextDraftTarget = useMemo(() => {
+    const totalPicked = teamOne.length + teamTwo.length;
+    if (totalPicked < teamSize * 2) {
+      const isTeamOneTurn = totalPicked % 2 === 0;
+      return isTeamOneTurn ? `${teamOneName} · Slot ${teamOne.length + 1}` : `${teamTwoName} · Slot ${teamTwo.length + 1}`;
+    }
+    return `Fila · Posição ${waiting.length + 1}`;
+  }, [teamOne.length, teamTwo.length, waiting.length, teamSize, teamOneName, teamTwoName]);
+
+  const resetTarget = players.find((player) => player.id === resetTargetId);
+  const liveDescription = tournamentDescription.replace("Rodada #1", `Rodada #${round}`);
+
+  function keepScrollPosition(callback) {
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    callback();
+    requestAnimationFrame(() => {
+      window.scrollTo(scrollX, scrollY);
+    });
+  }
+
+  function addHistory(text) {
+    setHistory((current) => [{ id: createId(), text }, ...current.slice(0, 24)]);
+  }
+
+  function addPlayer() {
+    const name = newName.trim();
+    if (!name) return;
+    setPlayers((current) => [
+      ...current,
+      {
+        id: createId(),
+        name,
+        buyin: Number(buyin || 0),
+        coins: 0,
+        wins: 0,
+        losses: 0,
+        knifeKills: 0,
+        knifeDeaths: 0,
+        zeusKills: 0,
+        zeusDeaths: 0,
+        aces: 0,
+        aceDeaths: 0,
+      },
+    ]);
+    setNewName("");
+  }
+
+  function removePlayer(id) {
+    setPlayers((current) => current.filter((player) => player.id !== id));
+    setTeamOne((current) => current.filter((playerId) => playerId !== id));
+    setTeamTwo((current) => current.filter((playerId) => playerId !== id));
+    setWaiting((current) => current.filter((playerId) => playerId !== id));
+    setDraftedIds((current) => current.filter((playerId) => playerId !== id));
+  }
+
+  function drawTeams() {
+    if (players.length < teamSize * 2 || isSpinning || wheelPlayers.length === 0) return;
+    setHighlightedWinner(null);
+    setIsSpinning(true);
+
+    const winnerIndex = Math.floor(Math.random() * wheelPlayers.length);
+    const winner = wheelPlayers[winnerIndex];
+    const segmentAngle = 360 / wheelPlayers.length;
+    const targetAngle = 360 - (winnerIndex * segmentAngle + segmentAngle / 2);
+    const finalRotation = wheelRotation + 360 * 6 + targetAngle;
+    const destination = nextDraftTarget;
+
+    setWheelRotation(finalRotation);
+    setRouletteName("GIRANDO...");
+
+    setTimeout(() => {
+      const totalPicked = teamOne.length + teamTwo.length;
+      if (totalPicked < teamSize * 2) {
+        if (totalPicked % 2 === 0) setTeamOne((current) => [...current, winner.id]);
+        else setTeamTwo((current) => [...current, winner.id]);
+      } else {
+        setWaiting((current) => [...current, winner.id]);
+      }
+      setDraftedIds((current) => [...current, winner.id]);
+      setRouletteName(winner.name);
+      setHighlightedWinner({ name: winner.name, target: destination });
+      setIsSpinning(false);
+      addHistory(`${winner.name} foi sorteado para ${destination}.`);
+    }, 2600);
+  }
+
+  function resetRouletteDraft() {
+    setTeamOne([]);
+    setTeamTwo([]);
+    setWaiting([]);
+    setDraftedIds([]);
+    setWheelRotation(0);
+    setRouletteName("PRONTO");
+    setHighlightedWinner(null);
+    addHistory("Roleta resetada. Sorteio individual reiniciado.");
+  }
+
+  function updatePlayer(id, patch) {
+    setPlayers((current) => current.map((player) => (player.id === id ? { ...player, ...patch(player) } : player)));
+  }
+
+  function applyEvent(id, event) {
+    const player = players.find((p) => p.id === id);
+    if (!player) return;
+    const map = {
+      win: { label: "vitória", coins: pointsConfig.win, field: "wins" },
+      loss: { label: "derrota", coins: pointsConfig.loss, field: "losses" },
+      knifeKill: { label: "kill de faca", coins: pointsConfig.knifeKill, field: "knifeKills" },
+      knifeDeath: { label: "morte por faca", coins: pointsConfig.knifeDeath, field: "knifeDeaths" },
+      zeusKill: { label: "kill de Zeus", coins: pointsConfig.zeusKill, field: "zeusKills" },
+      zeusDeath: { label: "morte por Zeus", coins: pointsConfig.zeusDeath, field: "zeusDeaths" },
+      ace: { label: "ACE clutch", coins: pointsConfig.ace, field: "aces" },
+      aceVictim: { label: "morreu no ACE clutch", coins: pointsConfig.aceVictim, field: "aceDeaths" },
+    };
+    const action = map[event];
+    keepScrollPosition(() => {
+      updatePlayer(id, (old) => ({ coins: old.coins + action.coins, [action.field]: old[action.field] + 1 }));
+      addHistory(`${player.name}: ${action.label} (${action.coins > 0 ? "+" : ""}${action.coins} moedas).`);
+    });
+  }
+
+  function adjustManualCoin(id, amount) {
+    const player = players.find((p) => p.id === id);
+    if (!player) return;
+    keepScrollPosition(() => {
+      updatePlayer(id, (old) => ({ coins: old.coins + amount }));
+      addHistory(`${player.name}: ajuste manual ${amount > 0 ? "+" : ""}${amount} moeda.`);
+    });
+  }
+
+  function confirmResetPlayerCounter() {
+    if (!resetTarget) return;
+    updatePlayer(resetTarget.id, () => ({
+      coins: 0,
+      wins: 0,
+      losses: 0,
+      knifeKills: 0,
+      knifeDeaths: 0,
+      zeusKills: 0,
+      zeusDeaths: 0,
+      aces: 0,
+      aceDeaths: 0,
+    }));
+    addHistory(`${resetTarget.name}: contador individual zerado.`);
+    setResetTargetId(null);
+  }
+
+  function confirmResetTournament() {
+    setShowTournamentResetConfirm(false);
+    setPlayers((current) => current.map((player) => ({
+      ...player,
+      coins: 0,
+      wins: 0,
+      losses: 0,
+      knifeKills: 0,
+      knifeDeaths: 0,
+      zeusKills: 0,
+      zeusDeaths: 0,
+      aces: 0,
+      aceDeaths: 0,
+    })));
+    setTeamOne([]);
+    setTeamTwo([]);
+    setWaiting([]);
+    setDraftedIds([]);
+    setWheelRotation(0);
+    setRound(1);
+    setHistory([]);
+    setRouletteName("PRONTO");
+    setHighlightedWinner(null);
+  }
+
+  function moveSection(fromId, toId) {
+    if (!fromId || !toId || fromId === toId) return;
+    setSectionOrder((current) => {
+      const next = [...current];
+      const fromIndex = next.indexOf(fromId);
+      const toIndex = next.indexOf(toId);
+      if (fromIndex < 0 || toIndex < 0) return current;
+      const [removed] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, removed);
+      return next;
+    });
+  }
+
+  function SectionShell({ id, children }) {
+    return (
+      <motion.section
+        layout
+        id={`section-${id}`}
+        draggable={layoutEditMode}
+        onDragStart={() => setDraggingSection(id)}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={() => {
+          moveSection(draggingSection, id);
+          setDraggingSection(null);
+        }}
+        className={cx("scroll-mt-24", layoutEditMode && "cursor-move ring-1 ring-[#6d28ff]/40 rounded-xl")}
+      >
+        {layoutEditMode && (
+          <div className="mb-2 flex items-center justify-between rounded-lg border border-[#6d28ff]/30 bg-[#6d28ff]/10 px-3 py-2 text-xs font-black uppercase tracking-[0.18em] text-[#bda7ff]">
+            <span className="flex items-center gap-2"><GripVertical size={16} /> Arraste para reordenar</span>
+            <span>{SECTION_LABELS[id]}</span>
+          </div>
+        )}
+        {children}
+      </motion.section>
+    );
+  }
+
+  function PizzaRoulette() {
+    const roulettePlayers = wheelPlayers;
+    const segments = Math.max(roulettePlayers.length, 1);
+    const colors = ["#25104f", "#32146d", "#421b91", "#5121b6", "#5b21b6", "#4f1d95", "#3b1a78", "#2e1065"];
+    const center = 150;
+    const radius = 140;
+    const innerRadius = 39;
+    const segmentAngle = 360 / segments;
+
+    function pointOnCircle(angleDeg, r = radius) {
+      const angleRad = (Math.PI / 180) * angleDeg;
+      return { x: center + r * Math.cos(angleRad), y: center + r * Math.sin(angleRad) };
+    }
+
+    function createSlicePath(index) {
+      const startAngle = index * segmentAngle;
+      const endAngle = (index + 1) * segmentAngle;
+      const start = pointOnCircle(startAngle);
+      const end = pointOnCircle(endAngle);
+      const largeArcFlag = segmentAngle > 180 ? 1 : 0;
+      return [`M ${center} ${center}`, `L ${start.x} ${start.y}`, `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`, "Z"].join(" ");
+    }
+
+    function getPlayerLabelPosition(index) {
+      const midAngle = index * segmentAngle + segmentAngle / 2;
+      const point = pointOnCircle(midAngle, radius * 0.62);
+      return { ...point, angle: midAngle };
+    }
+
+    return (
+      <div className="relative bg-black/30 border border-white/5 rounded-lg p-4 sm:p-6 text-center overflow-hidden">
+        <AnimatePresence>
+          {highlightedWinner && (
+            <motion.div
+              key={highlightedWinner.name}
+              initial={{ opacity: 0, scale: 0.72, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.85, y: -10 }}
+              transition={{ type: "spring", stiffness: 220, damping: 18 }}
+              className="absolute inset-0 z-40 flex items-center justify-center p-4 cursor-pointer bg-black/45 backdrop-blur-[2px]"
+              onClick={() => setHighlightedWinner(null)}
+            >
+              <div className="relative text-center pointer-events-none">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: [0.25, 0.65, 0.25], scale: [1, 1.08, 1] }}
+                  transition={{ repeat: Infinity, duration: 1.6 }}
+                  className="absolute inset-[-42px] rounded-full bg-[#6d28ff]/30 blur-3xl"
+                />
+                <div className="relative bg-[#07070b]/95 border border-[#6d28ff]/50 rounded-2xl px-6 sm:px-8 py-6 shadow-[0_0_80px_rgba(109,40,255,0.55)] min-w-[240px] max-w-[92vw]">
+                  <div className="text-[10px] uppercase tracking-[0.35em] text-[#00ff95] font-black mb-3">
+                    Player sorteado
+                  </div>
+                  <motion.div
+                    initial={{ scale: 0.92 }}
+                    animate={{ scale: [1, 1.06, 1] }}
+                    transition={{ repeat: Infinity, duration: 1.1 }}
+                    className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white drop-shadow-[4px_4px_0_rgba(109,40,255,0.55)] break-words"
+                  >
+                    {highlightedWinner.name}
+                  </motion.div>
+                  <div className="mt-4 inline-flex rounded-md border border-[#6d28ff]/30 bg-[#6d28ff]/20 px-4 py-2 text-xs uppercase tracking-[0.18em] text-[#bda7ff] font-black">
+                    {highlightedWinner.target}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="relative mx-auto w-[min(82vw,420px)] h-[min(82vw,420px)] max-w-full">
+          <div className="absolute -right-2 top-1/2 -translate-y-1/2 z-30 w-0 h-0 border-y-[14px] border-y-transparent border-r-[28px] border-r-[#00ff95] drop-shadow-[0_0_12px_rgba(0,255,149,0.9)]" />
+          <motion.div animate={{ rotate: wheelRotation }} transition={{ duration: isSpinning ? 2.6 : 0.5, ease: [0.12, 0.82, 0.22, 1] }} className="relative w-full h-full rounded-full border-[12px] border-[#111118] shadow-[0_0_55px_rgba(109,40,255,0.35)] overflow-hidden bg-[#09090d]">
+            <svg viewBox="0 0 300 300" className="absolute inset-0 w-full h-full">
+              {roulettePlayers.length ? roulettePlayers.map((player, index) => {
+                const label = getPlayerLabelPosition(index);
+                const name = player.name.length > 14 ? `${player.name.slice(0, 13)}…` : player.name;
+                return (
+                  <g key={player.id}>
+                    <path d={createSlicePath(index)} fill={colors[index % colors.length]} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+                    <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${label.angle} ${label.x} ${label.y})`} fill="white" fontSize={segments > 14 ? "8" : segments > 10 ? "9" : "11"} fontWeight="900" letterSpacing="0.8" style={{ textShadow: "0 2px 4px rgba(0,0,0,0.95)" }}>
+                      {name.toUpperCase()}
+                    </text>
+                  </g>
+                );
+              }) : <circle cx={center} cy={center} r={radius} fill="#18181b" />}
+              <circle cx={center} cy={center} r={radius} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" />
+              <circle cx={center} cy={center} r={innerRadius} fill="#050507" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
+            </svg>
+            <div className="absolute inset-[34%] rounded-full bg-[#050507]/95 border border-white/10 flex items-center justify-center text-center px-3 shadow-[0_0_28px_rgba(0,0,0,0.75)] z-20 pointer-events-none">
+              <div>
+                <div className="text-[8px] uppercase tracking-[0.28em] text-zinc-600">Resultado</div>
+                <div className="mt-2 text-xs font-black uppercase tracking-[0.08em] text-[#bda7ff] break-words">{rouletteName}</div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <InfoBox label="Fatias" value={roulettePlayers.length} />
+          <InfoBox label="Sorteados" value={draftedIds.length} />
+          <InfoBox label="Destino" value={nextDraftTarget} small />
+        </div>
+      </div>
+    );
+  }
+
+  function InfoBox({ label, value, small }) {
+    return (
+      <div className="bg-white/[0.03] border border-white/5 rounded-md p-2">
+        <div className="text-[9px] uppercase tracking-[0.18em] text-zinc-600">{label}</div>
+        <div className={cx("font-black", small ? "text-[11px] text-[#00ff95] truncate" : "text-lg")}>{value}</div>
+      </div>
+    );
+  }
+
+  function RankingPanel({ compact = false }) {
+    return (
+      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden min-w-0">
+        <PanelHeader icon={<Trophy size={14} className="text-[#6d28ff]" />} title="Ranking" right="Top moedas" />
+        <div className={cx("p-3 space-y-2 overflow-auto", compact ? "max-h-[360px]" : "max-h-[520px]")}> 
+          {ranking.map((player, index) => (
+            <motion.div layout key={player.id} className="grid grid-cols-[34px_1fr_64px] items-center gap-2 bg-white/[0.025] border border-white/5 rounded-md px-3 py-2">
+              <div className="text-zinc-600 font-black text-xs">#{index + 1}</div>
+              <div className="min-w-0">
+                <div className="font-black text-sm truncate">{player.name}</div>
+                <div className="text-[10px] uppercase tracking-[0.15em] text-zinc-600">{player.wins}V / {player.losses}D</div>
+              </div>
+              <div className="text-right text-[#bda7ff] font-black text-lg">{player.coins}</div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function PanelHeader({ icon, title, right }) {
+    return (
+      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between">
+        <h2 className="text-[11px] uppercase tracking-[0.25em] text-zinc-400 font-black flex items-center gap-2">{icon}{title}</h2>
+        {right && <span className="text-[10px] text-zinc-600 uppercase tracking-[0.18em]">{right}</span>}
+      </div>
+    );
+  }
+
+  function LastPickedPanel() {
+    return (
+      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden text-center">
+        <PanelHeader title="Último sorteado" right={`#${draftedIds.length}`} />
+        <div className="p-6">
+          <div className="mx-auto w-20 h-20 rounded-full border-2 border-[#6d28ff] bg-[#6d28ff]/20 flex items-center justify-center shadow-[0_0_30px_rgba(109,40,255,0.45)]">
+            <Users size={36} className="text-[#bda7ff]" />
+          </div>
+          <div className="mt-3 text-xl font-black">{rouletteName === "PRONTO" || rouletteName === "GIRANDO..." ? "Aguardando" : rouletteName}</div>
+          <div className="mt-2 inline-flex text-[10px] uppercase tracking-[0.18em] text-[#bda7ff] bg-[#6d28ff]/20 border border-[#6d28ff]/20 px-3 py-1 rounded">
+            {draftedIds.length ? `Foi para ${nextDraftTarget.split("·")[0]}` : "Nenhum sorteio ainda"}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function DestinationPanel() {
+    return (
+      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
+        <PanelHeader title="Destino atual" />
+        <div className="p-4 space-y-4">
+          <div className="flex items-center gap-3 text-[#6d28ff]"><Users size={28} /><div className="text-2xl font-black uppercase">{nextDraftTarget.split("·")[0]}</div></div>
+          <ProgressDots label={teamOneName} count={teamOne.length} total={teamSize} color="purple" />
+          <ProgressDots label={teamTwoName} count={teamTwo.length} total={teamSize} color="blue" />
+          <ProgressDots label="Fila" count={waiting.length} total={Math.max(teamSize, waiting.length)} color="amber" />
+        </div>
+      </div>
+    );
+  }
+
+  function ProgressDots({ label, count, total, color }) {
+    const active = color === "blue" ? "bg-blue-500 border-blue-500" : color === "amber" ? "bg-amber-500 border-amber-500" : "bg-[#6d28ff] border-[#6d28ff]";
+    const inactive = color === "blue" ? "border-blue-500/40" : color === "amber" ? "border-amber-500/40" : "border-[#6d28ff]/40";
+    return (
+      <div>
+        <div className="flex justify-between text-xs uppercase tracking-[0.18em] text-zinc-500 mb-2"><span>{label}</span><span>{count}/{total}</span></div>
+        <div className="flex gap-1 flex-wrap">{Array.from({ length: total }).map((_, i) => <span key={i} className={cx("w-4 h-4 rounded-full border", i < count ? active : inactive)} />)}</div>
+      </div>
+    );
+  }
+
+  function ConfigPanel() {
+    return (
+      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
+        <PanelHeader icon={<Settings size={14} className="text-[#6d28ff]" />} title="Configurações" />
+        <div className="p-4 space-y-3">
+          <select value={teamSize} onChange={(event) => setTeamSize(Number(event.target.value))} className="w-full bg-black/40 border border-white/10 rounded-md px-3 py-3 text-sm outline-none focus:border-[#6d28ff]">
+            <option value={5}>5v5 + fila</option>
+            <option value={3}>3v3 + fila</option>
+            <option value={2}>2v2 + fila</option>
+          </select>
+          <button onClick={resetRouletteDraft} disabled={isSpinning} className="w-full bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-40 border border-white/10 rounded-md px-4 py-4 font-black uppercase tracking-[0.2em] text-xs transition-all">Reiniciar sorteio</button>
+        </div>
+      </div>
+    );
+  }
+
+  function PlayersPanel() {
+    return (
+      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
+        <PanelHeader title="Players" right={players.length} />
+        <div className="p-4 space-y-3">
+          <div className="grid grid-cols-[1fr_82px] gap-2">
+            <input value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && addPlayer()} placeholder="Nome" className="bg-black/40 border border-white/10 rounded-md px-3 py-3 text-sm outline-none focus:border-[#6d28ff] min-w-0" />
+            <input value={buyin} onChange={(event) => setBuyin(event.target.value)} type="number" placeholder="Buy-in" className="bg-black/40 border border-white/10 rounded-md px-3 py-3 text-sm outline-none focus:border-[#6d28ff] min-w-0" />
+          </div>
+          <button onClick={addPlayer} className="w-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 rounded-md px-4 py-3 font-black uppercase tracking-[0.18em] text-xs transition-all">Adicionar</button>
+          <div className="max-h-48 overflow-auto space-y-1 pr-1">
+            {players.map((player) => <div key={player.id} className="grid grid-cols-[1fr_auto] items-center gap-2 bg-white/[0.025] border border-white/5 rounded-md px-3 py-2"><div className="min-w-0"><div className="font-bold text-sm truncate">{player.name}</div><div className="text-[10px] text-zinc-600 uppercase tracking-[0.16em]">R$ {player.buyin} · {player.coins} moedas</div></div><button onClick={() => removePlayer(player.id)} className="text-zinc-600 hover:text-red-300 transition-all"><Trash2 size={16} /></button></div>)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function DraftOrderPanel() {
+    return (
+      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
+        <PanelHeader title="Ordem do sorteio" right={`${draftedIds.length}/${players.length}`} />
+        <div className="p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <DraftGroup label={teamOneName} ids={teamOne} color="purple" offset={0} />
+          <DraftGroup label={teamTwoName} ids={teamTwo} color="blue" offset={teamSize} />
+          <DraftGroup label="Fila" ids={waiting} color="amber" offset={teamSize * 2} min={teamSize} />
+        </div>
+      </div>
+    );
+  }
+
+  function DraftGroup({ label, ids, color, offset, min }) {
+    const colorClass = color === "blue" ? "text-blue-300 bg-blue-500/20 border-blue-500/20" : color === "amber" ? "text-amber-300 bg-amber-500/20 border-amber-500/20" : "text-[#bda7ff] bg-[#6d28ff]/20 border-[#6d28ff]/20";
+    const size = Math.max(min || teamSize, ids.length);
+    return (
+      <div>
+        <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-600 mb-2">{label}</div>
+        <div className="space-y-1">
+          {Array.from({ length: size }).map((_, index) => {
+            const player = players.find((p) => p.id === ids[index]);
+            return <div key={`${label}-${index}`} className="grid grid-cols-[34px_1fr_auto] items-center gap-2 bg-white/[0.025] border border-white/5 rounded-md px-3 py-2"><div className="text-zinc-600 font-black text-xs">{offset + index + 1}</div><div className="text-sm font-bold truncate text-zinc-300">{player?.name || "A definir"}</div><div className={`text-[9px] uppercase tracking-[0.16em] border px-2 py-1 rounded ${colorClass}`}>{label}</div></div>;
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  function ScoreboardTable() {
+    return (
+      <div className="bg-[#07070b] border border-white/5 rounded-lg overflow-hidden min-w-0">
+        <PanelHeader title="Estatísticas" right="Scoreboard" />
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[920px] text-sm">
+            <thead><tr className="bg-white/[0.025] border-b border-white/5 text-zinc-500 text-[10px] uppercase tracking-[0.18em]"><th className="text-left p-3 w-[180px]">Player</th><th className="text-center p-3">Moedas</th><th className="text-center p-3">W/L</th><th className="text-center p-3">Faca</th><th className="text-center p-3">Zeus</th><th className="text-center p-3">Ace</th><th className="text-center p-3">Manual</th><th className="text-center p-3">Eventos</th></tr></thead>
+            <tbody>{players.map((player) => <tr key={player.id} className="border-b border-white/5 hover:bg-white/[0.025] transition-colors"><td className="p-3"><div className="font-black text-zinc-200 truncate max-w-[170px]">{player.name}</div><div className="text-[10px] uppercase tracking-[0.15em] text-zinc-600">Buy-in R$ {player.buyin}</div></td><td className="p-3 text-center"><div className="text-xl font-black text-[#bda7ff]">{player.coins}</div></td><td className="p-3 text-center text-zinc-300">{player.wins}/{player.losses}</td><td className="p-3 text-center text-zinc-300">{player.knifeKills}/{player.knifeDeaths}</td><td className="p-3 text-center text-zinc-300">{player.zeusKills}/{player.zeusDeaths}</td><td className="p-3 text-center text-zinc-300">{player.aces}/{player.aceDeaths}</td><td className="p-3"><div className="grid grid-cols-3 gap-1"><button onClick={() => adjustManualCoin(player.id, 1)} className={statButtonClass("plus")}><Plus size={12} className="mx-auto" /></button><button onClick={() => adjustManualCoin(player.id, -1)} className={statButtonClass("minus")}><Minus size={12} className="mx-auto" /></button><button onClick={() => setResetTargetId(player.id)} className={statButtonClass()}>Zerar</button></div></td><td className="p-3"><div className="grid grid-cols-4 gap-1"><button onClick={() => applyEvent(player.id, "win")} className={statButtonClass("plus")}>Win {pointsConfig.win > 0 ? "+" : ""}{pointsConfig.win}</button><button onClick={() => applyEvent(player.id, "loss")} className={statButtonClass("minus")}>Loss {pointsConfig.loss > 0 ? "+" : ""}{pointsConfig.loss}</button><button onClick={() => applyEvent(player.id, "knifeKill")} className={statButtonClass("purple")}>Faca {pointsConfig.knifeKill > 0 ? "+" : ""}{pointsConfig.knifeKill}</button><button onClick={() => applyEvent(player.id, "knifeDeath")} className={statButtonClass("minus")}>Faca {pointsConfig.knifeDeath > 0 ? "+" : ""}{pointsConfig.knifeDeath}</button><button onClick={() => applyEvent(player.id, "zeusKill")} className={statButtonClass("purple")}>Zeus {pointsConfig.zeusKill > 0 ? "+" : ""}{pointsConfig.zeusKill}</button><button onClick={() => applyEvent(player.id, "zeusDeath")} className={statButtonClass("minus")}>Zeus {pointsConfig.zeusDeath > 0 ? "+" : ""}{pointsConfig.zeusDeath}</button><button onClick={() => applyEvent(player.id, "ace")} className={statButtonClass("plus")}>Ace {pointsConfig.ace > 0 ? "+" : ""}{pointsConfig.ace}</button><button onClick={() => applyEvent(player.id, "aceVictim")} className={statButtonClass("minus")}>Ace {pointsConfig.aceVictim > 0 ? "+" : ""}{pointsConfig.aceVictim}</button></div></td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  function HistoryPanel() {
+    return (
+      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
+        <PanelHeader icon={<Activity size={14} className="text-[#00ff95]" />} title="Histórico" right="Live log" />
+        <div className="p-3 space-y-2 max-h-[280px] overflow-auto">
+          {history.length ? history.map((item) => <div key={item.id} className="bg-white/[0.025] border border-white/5 rounded-md p-3 text-xs leading-relaxed text-zinc-400">{item.text}</div>) : <div className="text-zinc-600 text-sm text-center py-10">Ainda não há eventos.</div>}
+        </div>
+      </div>
+    );
+  }
+
+  const SECTION_COMPONENTS = {
+    roulette: <div className="bg-[#07070b]/80 border border-white/5 rounded-lg p-4 sm:p-6 min-h-[610px] flex flex-col justify-center overflow-hidden relative"><div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(109,40,255,0.12),transparent_42%)]" /><div className="relative z-10 flex flex-col items-center"><div className="w-full max-w-[720px]"><PizzaRoulette /></div><div className="mt-4 w-full max-w-[720px] grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3"><button onClick={drawTeams} disabled={isSpinning || players.length < teamSize * 2 || wheelPlayers.length === 0} className="sm:col-start-2 bg-[#6d28ff] hover:bg-[#5b20db] disabled:bg-zinc-900 disabled:text-zinc-600 rounded-md px-8 py-4 font-black uppercase tracking-[0.2em] text-xs transition-all active:scale-[0.99] shadow-[0_0_30px_rgba(109,40,255,0.45)]">{isSpinning ? "Girando..." : "Girar roleta"}</button></div></div></div>,
+    lastPicked: <LastPickedPanel />,
+    destination: <DestinationPanel />,
+    config: <ConfigPanel />,
+    players: <PlayersPanel />,
+    draftOrder: <DraftOrderPanel />,
+    stats: <ScoreboardTable />,
+    ranking: <RankingPanel />,
+    history: <HistoryPanel />,
+  };
+
+  return (
+    <div className="min-h-screen bg-[#040406] text-white font-sans overflow-x-hidden selection:bg-[#6d28ff]/40">
+      <div className="fixed inset-0 pointer-events-none opacity-[0.06] bg-[radial-gradient(circle_at_center,#ffffff_1px,transparent_1px)] bg-[size:22px_22px]" />
+      <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_0%,rgba(109,40,255,0.16),transparent_36%),linear-gradient(180deg,transparent,rgba(0,0,0,0.65))]" />
+
+      {showRankHud && <HudTicker />}
+      {showAdminPopup && AdminPopup()}
+      {showTournamentResetConfirm && <ConfirmModal title="Resetar campeonato?" text="Isso vai zerar moedas, estatísticas, times, fila, roleta, ranking e histórico do campeonato inteiro." onCancel={() => setShowTournamentResetConfirm(false)} onConfirm={confirmResetTournament} />}
+      {resetTarget && <ConfirmModal title="Zerar contador?" text={`Isso vai zerar moedas, vitórias, derrotas, faca, Zeus, ACE clutch e perdas de ACE de ${resetTarget.name}.`} onCancel={() => setResetTargetId(null)} onConfirm={confirmResetPlayerCounter} />}
+
+      <main className="relative z-10 p-3 sm:p-5 max-w-[1800px] mx-auto">
+        <header className="relative border border-white/10 bg-[#050507]/90 rounded-lg overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.7)]">
+          <div className="absolute top-2 left-2 w-3 h-3 border-l-2 border-t-2 border-[#6d28ff]" />
+          <div className="absolute top-2 right-2 w-3 h-3 border-r-2 border-t-2 border-[#6d28ff]" />
+          <div className="absolute bottom-2 left-2 w-3 h-3 border-l-2 border-b-2 border-[#6d28ff]" />
+          <div className="absolute bottom-2 right-2 w-3 h-3 border-r-2 border-b-2 border-[#6d28ff]" />
+          <div className="p-4 sm:p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+              <div className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-[#00ff95]/10 border border-[#00ff95]/20 text-[#00ff95] text-[10px] font-black uppercase tracking-[0.28em] w-fit"><span className="w-2 h-2 rounded-full bg-[#00ff95] animate-pulse" /> Picking Players</div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-zinc-500"><Shield size={13} /> Sistema KNL$</div>
+            </div>
+            <div className="text-center mb-6">
+              <div className="text-[10px] uppercase tracking-[0.5em] text-zinc-600 mb-2">Torneio</div>
+              <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black uppercase tracking-tight text-white drop-shadow-[5px_5px_0_rgba(109,40,255,0.35)]">{tournamentName}</h1>
+            </div>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
+              <TeamHeader side="Lineup 1" name={teamOneName} tag="T1" />
+              <div className="w-12 h-12 sm:w-16 sm:h-16 border border-white/10 bg-black/30 flex items-center justify-center text-sm sm:text-xl font-black tracking-[0.28em] text-zinc-300">VS</div>
+              <TeamHeader side="Lineup 2" name={teamTwoName} tag="T2" right />
+            </div>
+            <div className="mt-6 pt-4 border-t border-white/10 text-center text-[10px] uppercase tracking-[0.4em] text-zinc-600">{liveDescription}</div>
+          </div>
+        </header>
+
+        {bannerUrl.trim() && <section className="mt-4 rounded-lg overflow-hidden border border-white/5 bg-[#0b0b10]/95"><div className="aspect-video"><img src={bannerUrl} alt="Banner do torneio" className="w-full h-full object-cover" /></div></section>}
+        {allTeamsDrafted && <section className="mt-4"><RankingPanel /></section>}
+
+        <nav className="mt-4 bg-[#0b0b10]/80 border border-white/5 rounded-lg overflow-x-auto sticky top-2 z-30 backdrop-blur-md">
+          <div className="flex min-w-max px-3">
+            {["Sorteio", "Ranking", "Histórico", "Estatísticas", "Configurações", "Admin"].map((item) => <button key={item} onClick={() => document.getElementById(`section-${item === "Sorteio" ? "roulette" : item === "Ranking" ? "ranking" : item === "Histórico" ? "history" : item === "Estatísticas" ? "stats" : item === "Configurações" ? "config" : "players"}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="px-4 py-4 text-xs font-black uppercase tracking-[0.16em] border-b-2 border-transparent text-zinc-600 hover:text-zinc-300 transition-all">{item}</button>)}
+          </div>
+        </nav>
+
+        <section className="mt-4 flex flex-col gap-4">
+          <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg p-4 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+            <div><div className="text-[10px] uppercase tracking-[0.3em] text-[#00ff95] font-black">Layout</div><div className="text-sm text-zinc-400 mt-1">Ative o modo edição e arraste qualquer seção para mudar a ordem.</div></div>
+            <div className="flex gap-2"><button onClick={() => setLayoutEditMode((current) => !current)} className={cx("rounded-md px-4 py-3 text-xs font-black uppercase tracking-[0.18em] border transition-all", layoutEditMode ? "bg-[#6d28ff] border-[#6d28ff] text-white" : "bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]")}>{layoutEditMode ? "Sair do modo edição" : "Editar layout"}</button><button onClick={() => setSectionOrder(DEFAULT_SECTIONS)} className="rounded-md px-4 py-3 text-xs font-black uppercase tracking-[0.18em] border bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]">Ordem padrão</button></div>
+          </div>
+          {sectionOrder.map((sectionId) => <SectionShell key={sectionId} id={sectionId}>{SECTION_COMPONENTS[sectionId]}</SectionShell>)}
+        </section>
+
+        <section className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button onClick={() => setShowAdminPopup(true)} className="w-full bg-[#6d28ff]/15 hover:bg-[#6d28ff]/25 border border-[#6d28ff]/25 rounded-md p-4 font-black text-[#bda7ff] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Edit3 size={16} /> Editar textos / pontos</button>
+          <button onClick={() => setShowRankHud(true)} className="w-full bg-[#00ff95]/10 hover:bg-[#00ff95]/20 border border-[#00ff95]/20 rounded-md p-4 font-black text-[#00ff95] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Activity size={16} /> Abrir HUD Ranking</button>
+          <button onClick={() => setShowTournamentResetConfirm(true)} className="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-md p-4 font-black text-red-200 transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><RotateCcw size={16} /> Resetar campeonato</button>
+        </section>
+      </main>
+    </div>
+  );
+
+  function TeamHeader({ side, name, tag, right }) {
+    return <div className={cx("min-w-0", right && "text-right")}><div className="text-[10px] uppercase tracking-[0.4em] text-zinc-600 mb-1 sm:mb-2">{side}</div><div className={cx("flex items-center gap-3 min-w-0", right && "justify-end")}><div className={cx("hidden sm:flex h-12 w-12 border border-[#6d28ff]/50 bg-[#6d28ff]/10 items-center justify-center text-[10px] text-[#bda7ff] uppercase tracking-[0.2em]", right && "order-2")}>{tag}</div><h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight truncate drop-shadow-[4px_4px_0_rgba(109,40,255,0.35)]">{name}</h2></div></div>;
+  }
+
+  function WinnerOverlay() {
+    return <motion.div key={highlightedWinner.name} initial={{ opacity: 0, scale: 0.55, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.8, y: -30 }} transition={{ type: "spring", stiffness: 220, damping: 18 }} className="fixed inset-0 z-40 flex items-center justify-center p-4 cursor-pointer" onClick={() => setHighlightedWinner(null)}><div className="relative text-center pointer-events-none"><motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: [0.35, 0.75, 0.35], scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} className="absolute inset-[-50px] rounded-full bg-[#6d28ff]/25 blur-3xl" /><div className="relative bg-[#07070b]/95 border border-[#6d28ff]/50 rounded-2xl px-8 py-7 shadow-[0_0_80px_rgba(109,40,255,0.55)] min-w-[280px] max-w-[92vw]"><div className="text-[10px] uppercase tracking-[0.35em] text-[#00ff95] font-black mb-3">Player sorteado</div><motion.div initial={{ scale: 0.9 }} animate={{ scale: [1, 1.06, 1] }} transition={{ repeat: Infinity, duration: 1.1 }} className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white drop-shadow-[4px_4px_0_rgba(109,40,255,0.55)] break-words">{highlightedWinner.name}</motion.div><div className="mt-4 inline-flex rounded-md border border-[#6d28ff]/30 bg-[#6d28ff]/20 px-4 py-2 text-xs uppercase tracking-[0.18em] text-[#bda7ff] font-black">{highlightedWinner.target}</div></div></div></motion.div>;
+  }
+
+  function HudTicker() {
+    return <div className="fixed left-0 right-0 bottom-0 z-50 pointer-events-none"><div className="mx-auto max-w-[1920px] px-4 pb-4"><div className="relative overflow-hidden rounded-xl border border-[#6d28ff]/40 bg-[#050507]/92 shadow-[0_0_50px_rgba(109,40,255,0.45)] backdrop-blur-md"><div className="grid grid-cols-[190px_1fr_96px] items-center min-h-[78px]"><div className="relative z-10 h-full flex flex-col justify-center px-5 border-r border-white/10 bg-[#6d28ff]/18"><div className="text-[10px] uppercase tracking-[0.32em] text-[#00ff95] font-black">Live rank</div><div className="text-2xl font-black uppercase tracking-tight text-white">Bounty</div></div><div className="relative overflow-hidden whitespace-nowrap h-full flex items-center"><motion.div key={ranking.map((p) => `${p.id}-${p.coins}-${p.wins}-${p.losses}`).join("|")} className="flex items-center gap-8 px-8 min-w-max" initial={{ x: "0%" }} animate={{ x: "-50%" }} transition={{ repeat: Infinity, repeatType: "loop", duration: Math.max(18, ranking.length * 3.2), ease: "linear" }}>{[...ranking, ...ranking].map((player, index) => <div key={`${player.id}-${index}`} className="inline-flex items-center gap-3"><span className="text-zinc-500 text-sm font-black">#{(index % ranking.length) + 1}</span><span className="text-white text-xl font-black uppercase tracking-wide">{player.name}</span><span className="text-[#00ff95] text-2xl font-black">{player.coins}</span><span className="text-[10px] uppercase tracking-[0.2em] text-zinc-500">moedas</span><span className="text-zinc-700">•</span><span className="text-[11px] uppercase tracking-[0.18em] text-zinc-400">{player.wins}V/{player.losses}D</span><span className="text-zinc-700">|</span></div>)}</motion.div></div><button onClick={() => setShowRankHud(false)} className="relative z-20 pointer-events-auto h-full border-l border-white/10 bg-white/[0.04] hover:bg-white/[0.1] text-[10px] uppercase tracking-[0.18em] font-black text-zinc-400 hover:text-white transition-all">Fechar</button></div></div></div></div>;
+  }
+
+  function AdminPopup() {
+    return (
+      <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="bg-[#0b0b10] border border-[#6d28ff]/40 rounded-xl p-6 w-full max-w-2xl shadow-[0_0_80px_rgba(109,40,255,0.35)] max-h-[92vh] overflow-auto">
+          <div className="flex items-start justify-between gap-4 mb-5">
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.35em] text-[#00ff95] font-black">
+                Admin
+              </div>
+              <h3 className="mt-1 text-3xl font-black uppercase tracking-tight">
+                Editar textos / pontos
+              </h3>
+            </div>
+
+            <button
+              onClick={() => setShowAdminPopup(false)}
+              className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 rounded-md px-4 py-2 text-xs font-black uppercase tracking-[0.16em]"
+            >
+              Fechar
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {FormInput({ label: "Nome do torneio", value: tournamentName, setValue: setTournamentName, wide: true })}
+            {FormInput({ label: "Nome do Time 1", value: teamOneName, setValue: setTeamOneName })}
+            {FormInput({ label: "Nome do Time 2", value: teamTwoName, setValue: setTeamTwoName })}
+            {FormInput({ label: "Descrição do torneio", value: tournamentDescription, setValue: setTournamentDescription, wide: true })}
+            {FormInput({ label: "Banner 16:9 URL", value: bannerUrl, setValue: setBannerUrl, wide: true, placeholder: "Cole a URL da imagem. Se vazio, o banner não aparece." })}
+          </div>
+
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <div className="text-[10px] uppercase tracking-[0.35em] text-[#00ff95] font-black mb-4">
+              Pontuação / moedas
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {PointInput({ label: "Vitória", field: "win" })}
+              {PointInput({ label: "Derrota", field: "loss" })}
+              {PointInput({ label: "Kill de faca", field: "knifeKill" })}
+              {PointInput({ label: "Morte por faca", field: "knifeDeath" })}
+              {PointInput({ label: "Kill de Zeus", field: "zeusKill" })}
+              {PointInput({ label: "Morte por Zeus", field: "zeusDeath" })}
+              {PointInput({ label: "ACE clutch", field: "ace" })}
+              {PointInput({ label: "Perdeu para ACE clutch", field: "aceVictim" })}
+            </div>
+          </div>
+
+          <button
+            onClick={() => setShowAdminPopup(false)}
+            className="mt-5 w-full bg-[#6d28ff] hover:bg-[#5b20db] rounded-md px-4 py-4 font-black uppercase tracking-[0.2em] text-xs transition-all"
+          >
+            Salvar alterações
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  function FormInput({ label, value, setValue, wide, placeholder }) {
+    return (
+      <label className={cx("space-y-2 flex flex-col", wide && "md:col-span-2")}>
+        <span className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">
+          {label}
+        </span>
+
+        <input
+          type="text"
+          value={value}
+          onClick={(event) => event.stopPropagation()}
+          onChange={(event) => {
+            setValue(event.target.value);
+          }}
+          placeholder={placeholder}
+          className="w-full bg-black/40 border border-white/10 rounded-md px-3 py-3 text-sm outline-none focus:border-[#6d28ff]"
+        />
+      </label>
+    );
+  }
+
+  function PointInput({ label, field }) {
+    return (
+      <label className="space-y-2 flex flex-col">
+        <span className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">
+          {label}
+        </span>
+
+        <input
+          type="number"
+          value={pointsConfig[field]}
+          onClick={(event) => event.stopPropagation()}
+          onChange={(event) => {
+            const raw = event.target.value;
+            setPointsConfig((current) => ({
+              ...current,
+              [field]: raw === "" ? 0 : Number(raw),
+            }));
+          }}
+          className="w-full bg-black/40 border border-white/10 rounded-md px-3 py-3 text-sm outline-none focus:border-[#6d28ff]"
+        />
+      </label>
+    );
+  }
+
+  function ConfirmModal({ title, text, onCancel, onConfirm }) {
+    return <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"><div className="bg-[#0b0b10] border border-red-500/30 rounded-lg p-6 w-full max-w-md shadow-2xl"><h3 className="text-2xl font-black text-red-300 mb-3 uppercase tracking-wide">{title}</h3><p className="text-zinc-300 mb-5 text-sm leading-relaxed">{text}</p><div className="grid grid-cols-2 gap-3"><button onClick={onCancel} className="bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 rounded-md px-4 py-3 font-black uppercase tracking-[0.15em] text-xs transition-all">Cancelar</button><button onClick={onConfirm} className="bg-red-500/80 hover:bg-red-400 rounded-md px-4 py-3 font-black uppercase tracking-[0.15em] text-xs transition-all">Confirmar</button></div></div></div>;
+  }
+}
