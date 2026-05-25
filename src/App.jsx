@@ -521,10 +521,14 @@ export default function CS2BountyArenaApp() {
           setHudSyncOnline(false);
           return;
         }
-        setHudSyncOnline(true);
         const payload = await response.json();
+        if (payload?.error) {
+          setHudSyncOnline(false);
+          return;
+        }
+        setHudSyncOnline(true);
         const nextRanking = getRankingFromHudPayload(payload);
-        if (nextRanking) setExternalRanking(nextRanking);
+        if (nextRanking?.length) setExternalRanking(nextRanking);
       } catch {
         if (!cancelled) setHudSyncOnline(false);
       }
