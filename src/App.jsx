@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Minus, Shuffle, Trophy, RotateCcw, Trash2, Users, Activity, Shield, Edit3, GripVertical, Settings, Target } from "lucide-react";
 
@@ -76,6 +76,25 @@ function cx(...classes) {
   return classes.filter(Boolean).join(" ");
 }
 
+function loadAppState() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem("cs2-bounty-state");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveAppState(state) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem("cs2-bounty-state", JSON.stringify(state));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 function statButtonClass(type = "default") {
   const base = "min-h-9 rounded-md px-2 py-2 text-[10px] font-black uppercase tracking-[0.12em] transition-all border active:scale-95 leading-tight";
   if (type === "plus") return `${base} bg-[#00ff95]/10 text-[#00ff95] border-[#00ff95]/20 hover:bg-[#00ff95]/20`;
@@ -85,34 +104,60 @@ function statButtonClass(type = "default") {
 }
 
 export default function CS2BountyArenaApp() {
-  const [players, setPlayers] = useState(initialPlayers);
+  const savedState = loadAppState();
+
+  const [players, setPlayers] = useState(() => savedState?.players ?? initialPlayers);
   const [newName, setNewName] = useState("");
-  const [buyin, setBuyin] = useState(60);
-  const [teamSize, setTeamSize] = useState(5);
-  const [teamOne, setTeamOne] = useState([]);
-  const [teamTwo, setTeamTwo] = useState([]);
-  const [waiting, setWaiting] = useState([]);
-  const [round, setRound] = useState(1);
+  const [buyin, setBuyin] = useState(() => savedState?.buyin ?? 60);
+  const [teamSize, setTeamSize] = useState(() => savedState?.teamSize ?? 5);
+  const [teamOne, setTeamOne] = useState(() => savedState?.teamOne ?? []);
+  const [teamTwo, setTeamTwo] = useState(() => savedState?.teamTwo ?? []);
+  const [waiting, setWaiting] = useState(() => savedState?.waiting ?? []);
+  const [round, setRound] = useState(() => savedState?.round ?? 1);
   const [isSpinning, setIsSpinning] = useState(false);
-  const [rouletteName, setRouletteName] = useState("PRONTO");
+  const [rouletteName, setRouletteName] = useState(() => savedState?.rouletteName ?? "PRONTO");
   const [highlightedWinner, setHighlightedWinner] = useState(null);
-  const [draftedIds, setDraftedIds] = useState([]);
-  const [wheelRotation, setWheelRotation] = useState(0);
-  const [history, setHistory] = useState([]);
+  const [draftedIds, setDraftedIds] = useState(() => savedState?.draftedIds ?? []);
+  const [wheelRotation, setWheelRotation] = useState(() => savedState?.wheelRotation ?? 0);
+  const [history, setHistory] = useState(() => savedState?.history ?? []);
   const [showRankHud, setShowRankHud] = useState(false);
   const [showAdminPopup, setShowAdminPopup] = useState(false);
   const [showTournamentResetConfirm, setShowTournamentResetConfirm] = useState(false);
   const [resetTargetId, setResetTargetId] = useState(null);
-  const [layoutEditMode, setLayoutEditMode] = useState(false);
+  const [layoutEditMode, setLayoutEditMode] = useState(() => savedState?.layoutEditMode ?? false);
   const [draggingSection, setDraggingSection] = useState(null);
-  const [sectionOrder, setSectionOrder] = useState(DEFAULT_SECTIONS);
+  const [sectionOrder, setSectionOrder] = useState(() => savedState?.sectionOrder ?? DEFAULT_SECTIONS);
 
-  const [tournamentName, setTournamentName] = useState("KNLS CLUB BOUNTY SYSTEM");
-  const [teamOneName, setTeamOneName] = useState("TEAM 1");
-  const [teamTwoName, setTeamTwoName] = useState("TEAM 2");
-  const [tournamentDescription, setTournamentDescription] = useState("Melhor de 1 • LAN • Rodada #1");
-  const [bannerUrl, setBannerUrl] = useState("");
-  const [pointsConfig, setPointsConfig] = useState(POINTS);
+  const [tournamentName, setTournamentName] = useState(() => savedState?.tournamentName ?? "KNLS CLUB BOUNTY SYSTEM");
+  const [teamOneName, setTeamOneName] = useState(() => savedState?.teamOneName ?? "TEAM 1");
+  const [teamTwoName, setTeamTwoName] = useState(() => savedState?.teamTwoName ?? "TEAM 2");
+  const [tournamentDescription, setTournamentDescription] = useState(() => savedState?.tournamentDescription ?? "Melhor de 1 • LAN • Rodada #1");
+  const [bannerUrl, setBannerUrl] = useState(() => savedState?.bannerUrl ?? "");
+  const [pointsConfig, setPointsConfig] = useState(() => savedState?.pointsConfig ?? POINTS);
+
+  useEffect(() => {
+    saveAppState({
+      players,
+      buyin,
+      teamSize,
+      teamOne,
+      teamTwo,
+      waiting,
+      round,
+      rouletteName,
+      draftedIds,
+      wheelRotation,
+      history,
+      layoutEditMode,
+      sectionOrder,
+      tournamentName,
+      teamOneName,
+      teamTwoName,
+      tournamentDescription,
+      bannerUrl,
+      pointsConfig,
+    });
+  }, [players, buyin, teamSize, teamOne, teamTwo, waiting, round, rouletteName, draftedIds, wheelRotation, history, layoutEditMode, sectionOrder, tournamentName, teamOneName, teamTwoName, tournamentDescription, bannerUrl, pointsConfig]);
 
   const ranking = useMemo(() => {
     return [...players].sort((a, b) => b.coins - a.coins || b.wins - a.wins || a.name.localeCompare(b.name));
@@ -308,9 +353,10 @@ export default function CS2BountyArenaApp() {
     });
   }
 
-  function SectionShell({ id, children }) {
+  function SectionShell({ key, id, children }) {
     return (
       <motion.section
+        key={key}
         layout
         id={`section-${id}`}
         draggable={layoutEditMode}
@@ -448,7 +494,7 @@ export default function CS2BountyArenaApp() {
     );
   }
 
-  function RankingPanel({ compact = false }) {
+  function RankingPanel({ compact = false } = {}) {
     return (
       <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden min-w-0">
         <PanelHeader icon={<Trophy size={14} className="text-[#6d28ff]" />} title="Ranking" right="Top moedas" />
@@ -608,15 +654,15 @@ export default function CS2BountyArenaApp() {
   }
 
   const SECTION_COMPONENTS = {
-    roulette: <div className="bg-[#07070b]/80 border border-white/5 rounded-lg p-4 sm:p-6 min-h-[610px] flex flex-col justify-center overflow-hidden relative"><div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(109,40,255,0.12),transparent_42%)]" /><div className="relative z-10 flex flex-col items-center"><div className="w-full max-w-[720px]"><PizzaRoulette /></div><div className="mt-4 w-full max-w-[720px] grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3"><button onClick={drawTeams} disabled={isSpinning || players.length < teamSize * 2 || wheelPlayers.length === 0} className="sm:col-start-2 bg-[#6d28ff] hover:bg-[#5b20db] disabled:bg-zinc-900 disabled:text-zinc-600 rounded-md px-8 py-4 font-black uppercase tracking-[0.2em] text-xs transition-all active:scale-[0.99] shadow-[0_0_30px_rgba(109,40,255,0.45)]">{isSpinning ? "Girando..." : "Girar roleta"}</button></div></div></div>,
-    lastPicked: <LastPickedPanel />,
-    destination: <DestinationPanel />,
-    config: <ConfigPanel />,
-    players: <PlayersPanel />,
-    draftOrder: <DraftOrderPanel />,
-    stats: <ScoreboardTable />,
-    ranking: <RankingPanel />,
-    history: <HistoryPanel />,
+    roulette: <div className="bg-[#07070b]/80 border border-white/5 rounded-lg p-4 sm:p-6 min-h-[610px] flex flex-col justify-center overflow-hidden relative"><div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(109,40,255,0.12),transparent_42%)]" /><div className="relative z-10 flex flex-col items-center"><div className="w-full max-w-[720px]">{PizzaRoulette()}</div><div className="mt-4 w-full max-w-[720px] grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3"><button onClick={drawTeams} disabled={isSpinning || players.length < teamSize * 2 || wheelPlayers.length === 0} className="sm:col-start-2 bg-[#6d28ff] hover:bg-[#5b20db] disabled:bg-zinc-900 disabled:text-zinc-600 rounded-md px-8 py-4 font-black uppercase tracking-[0.2em] text-xs transition-all active:scale-[0.99] shadow-[0_0_30px_rgba(109,40,255,0.45)]">{isSpinning ? "Girando..." : "Girar roleta"}</button></div></div></div>,
+    lastPicked: LastPickedPanel(),
+    destination: DestinationPanel(),
+    config: ConfigPanel(),
+    players: PlayersPanel(),
+    draftOrder: DraftOrderPanel(),
+    stats: ScoreboardTable(),
+    ranking: RankingPanel(),
+    history: HistoryPanel(),
   };
 
   return (
@@ -624,10 +670,10 @@ export default function CS2BountyArenaApp() {
       <div className="fixed inset-0 pointer-events-none opacity-[0.06] bg-[radial-gradient(circle_at_center,#ffffff_1px,transparent_1px)] bg-[size:22px_22px]" />
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_0%,rgba(109,40,255,0.16),transparent_36%),linear-gradient(180deg,transparent,rgba(0,0,0,0.65))]" />
 
-      {showRankHud && <HudTicker />}
+      {showRankHud && HudTicker()}
       {showAdminPopup && AdminPopup()}
-      {showTournamentResetConfirm && <ConfirmModal title="Resetar campeonato?" text="Isso vai zerar moedas, estatísticas, times, fila, roleta, ranking e histórico do campeonato inteiro." onCancel={() => setShowTournamentResetConfirm(false)} onConfirm={confirmResetTournament} />}
-      {resetTarget && <ConfirmModal title="Zerar contador?" text={`Isso vai zerar moedas, vitórias, derrotas, faca, Zeus, ACE clutch e perdas de ACE de ${resetTarget.name}.`} onCancel={() => setResetTargetId(null)} onConfirm={confirmResetPlayerCounter} />}
+      {showTournamentResetConfirm && ConfirmModal({ title: "Resetar campeonato?", text: "Isso vai zerar moedas, estatísticas, times, fila, roleta, ranking e histórico do campeonato inteiro.", onCancel: () => setShowTournamentResetConfirm(false), onConfirm: confirmResetTournament })}
+      {resetTarget && ConfirmModal({ title: "Zerar contador?", text: `Isso vai zerar moedas, vitórias, derrotas, faca, Zeus, ACE clutch e perdas de ACE de ${resetTarget.name}.`, onCancel: () => setResetTargetId(null), onConfirm: confirmResetPlayerCounter })}
 
       <main className="relative z-10 p-3 sm:p-5 max-w-[1800px] mx-auto">
         <header className="relative border border-white/10 bg-[#050507]/90 rounded-lg overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.7)]">
@@ -645,16 +691,16 @@ export default function CS2BountyArenaApp() {
               <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black uppercase tracking-tight text-white drop-shadow-[5px_5px_0_rgba(109,40,255,0.35)]">{tournamentName}</h1>
             </div>
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
-              <TeamHeader side="Lineup 1" name={teamOneName} tag="T1" />
+              {TeamHeader({ side: "Lineup 1", name: teamOneName, tag: "T1" })}
               <div className="w-12 h-12 sm:w-16 sm:h-16 border border-white/10 bg-black/30 flex items-center justify-center text-sm sm:text-xl font-black tracking-[0.28em] text-zinc-300">VS</div>
-              <TeamHeader side="Lineup 2" name={teamTwoName} tag="T2" right />
+              {TeamHeader({ side: "Lineup 2", name: teamTwoName, tag: "T2", right: true })}
             </div>
             <div className="mt-6 pt-4 border-t border-white/10 text-center text-[10px] uppercase tracking-[0.4em] text-zinc-600">{liveDescription}</div>
           </div>
         </header>
 
         {bannerUrl.trim() && <section className="mt-4 rounded-lg overflow-hidden border border-white/5 bg-[#0b0b10]/95"><div className="aspect-video"><img src={bannerUrl} alt="Banner do torneio" className="w-full h-full object-cover" /></div></section>}
-        {allTeamsDrafted && <section className="mt-4"><RankingPanel /></section>}
+        {allTeamsDrafted && <section className="mt-4">{RankingPanel()}</section>}
 
         <nav className="mt-4 bg-[#0b0b10]/80 border border-white/5 rounded-lg overflow-x-auto sticky top-2 z-30 backdrop-blur-md">
           <div className="flex min-w-max px-3">
@@ -667,7 +713,7 @@ export default function CS2BountyArenaApp() {
             <div><div className="text-[10px] uppercase tracking-[0.3em] text-[#00ff95] font-black">Layout</div><div className="text-sm text-zinc-400 mt-1">Ative o modo edição e arraste qualquer seção para mudar a ordem.</div></div>
             <div className="flex gap-2"><button onClick={() => setLayoutEditMode((current) => !current)} className={cx("rounded-md px-4 py-3 text-xs font-black uppercase tracking-[0.18em] border transition-all", layoutEditMode ? "bg-[#6d28ff] border-[#6d28ff] text-white" : "bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]")}>{layoutEditMode ? "Sair do modo edição" : "Editar layout"}</button><button onClick={() => setSectionOrder(DEFAULT_SECTIONS)} className="rounded-md px-4 py-3 text-xs font-black uppercase tracking-[0.18em] border bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/[0.08]">Ordem padrão</button></div>
           </div>
-          {sectionOrder.map((sectionId) => <SectionShell key={sectionId} id={sectionId}>{SECTION_COMPONENTS[sectionId]}</SectionShell>)}
+          {sectionOrder.map((sectionId) => SectionShell({ key: sectionId, id: sectionId, children: SECTION_COMPONENTS[sectionId] }))}
         </section>
 
         <section className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
