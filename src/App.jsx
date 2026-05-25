@@ -174,6 +174,13 @@ export default function CS2BountyArenaApp() {
 
   const resetTarget = players.find((player) => player.id === resetTargetId);
   const liveDescription = tournamentDescription.replace("Rodada #1", `Rodada #${round}`);
+  const isHudPage = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("hud") === "1";
+<<<<<<< HEAD
+
+  function openHudPage() {
+    if (typeof window === "undefined") return;
+    window.open(`${window.location.origin}${window.location.pathname}?hud=1`, "_blank");
+=======
   const [externalRanking, setExternalRanking] = useState(() => loadHudState()?.ranking ?? ranking);
   const hudChannelRef = useRef(null);
 
