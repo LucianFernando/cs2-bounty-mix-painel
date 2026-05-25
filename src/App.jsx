@@ -462,18 +462,7 @@ export default function CS2BountyArenaApp() {
 
   function confirmResetTournament() {
     setShowTournamentResetConfirm(false);
-    setPlayers((current) => current.map((player) => ({
-      ...player,
-      coins: 0,
-      wins: 0,
-      losses: 0,
-      knifeKills: 0,
-      knifeDeaths: 0,
-      zeusKills: 0,
-      zeusDeaths: 0,
-      aces: 0,
-      aceDeaths: 0,
-    })));
+    setPlayers([]);
     setTeamOne([]);
     setTeamTwo([]);
     setWaiting([]);
@@ -824,7 +813,7 @@ export default function CS2BountyArenaApp() {
 
       {showRankHud && HudTicker()}
       {showAdminPopup && AdminPopup()}
-      {showTournamentResetConfirm && ConfirmModal({ title: "Resetar campeonato?", text: "Isso vai zerar moedas, estatísticas, times, fila, roleta, ranking e histórico do campeonato inteiro.", onCancel: () => setShowTournamentResetConfirm(false), onConfirm: confirmResetTournament })}
+      {showTournamentResetConfirm && ConfirmModal({ title: "Resetar campeonato?", text: "Isso vai apagar os players e zerar moedas, estatísticas, times, fila, roleta, ranking e histórico do campeonato inteiro.", onCancel: () => setShowTournamentResetConfirm(false), onConfirm: confirmResetTournament })}
       {resetTarget && ConfirmModal({ title: "Zerar contador?", text: `Isso vai zerar moedas, vitórias, derrotas, faca, Zeus, ACE clutch e perdas de ACE de ${resetTarget.name}.`, onCancel: () => setResetTargetId(null), onConfirm: confirmResetPlayerCounter })}
 
       <main className="relative z-10 p-3 sm:p-5 max-w-[1800px] mx-auto">
