@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Minus, Shuffle, Trophy, RotateCcw, Trash2, Users, Activity, Shield, Edit3, GripVertical, Settings, Target } from "lucide-react";
+import { Plus, Minus, Trophy, RotateCcw, Trash2, Users, Activity, Shield, Edit3, GripVertical, Settings } from "lucide-react";
 
 const POINTS = {
   win: 8,
@@ -18,6 +18,17 @@ function createId() {
 }
 
 const initialPlayers = [];
+const PLAYER_STAT_DEFAULTS = {
+  coins: 0,
+  wins: 0,
+  losses: 0,
+  knifeKills: 0,
+  knifeDeaths: 0,
+  zeusKills: 0,
+  zeusDeaths: 0,
+  aces: 0,
+  aceDeaths: 0,
+};
 const DEFAULT_SECTIONS = [
   "roulette",
   "lastPicked",
@@ -54,6 +65,68 @@ function loadAppState() {
   } catch {
     return null;
   }
+}
+
+function toNumber(value, fallback = 0) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function normalizePlayer(player) {
+  return {
+    ...PLAYER_STAT_DEFAULTS,
+    ...player,
+    buyin: toNumber(player?.buyin, 0),
+    coins: toNumber(player?.coins, PLAYER_STAT_DEFAULTS.coins),
+    wins: toNumber(player?.wins, PLAYER_STAT_DEFAULTS.wins),
+    losses: toNumber(player?.losses, PLAYER_STAT_DEFAULTS.losses),
+    knifeKills: toNumber(player?.knifeKills, PLAYER_STAT_DEFAULTS.knifeKills),
+    knifeDeaths: toNumber(player?.knifeDeaths, PLAYER_STAT_DEFAULTS.knifeDeaths),
+    zeusKills: toNumber(player?.zeusKills, PLAYER_STAT_DEFAULTS.zeusKills),
+    zeusDeaths: toNumber(player?.zeusDeaths, PLAYER_STAT_DEFAULTS.zeusDeaths),
+    aces: toNumber(player?.aces, PLAYER_STAT_DEFAULTS.aces),
+    aceDeaths: toNumber(player?.aceDeaths, PLAYER_STAT_DEFAULTS.aceDeaths),
+  };
+}
+
+function normalizePlayerList(players) {
+  if (!Array.isArray(players)) return initialPlayers;
+  const seen = new Set();
+  return players.filter((player) => {
+    if (!player?.id || seen.has(player.id)) return false;
+    seen.add(player.id);
+    return true;
+  }).map(normalizePlayer);
+}
+
+function normalizeIdList(ids, validIds) {
+  if (!Array.isArray(ids)) return [];
+  const seen = new Set();
+  return ids.filter((id) => {
+    if (!validIds.has(id) || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+function normalizeAppState(state) {
+  if (!state) return null;
+  const players = normalizePlayerList(state.players);
+  const validIds = new Set(players.map((player) => player.id));
+  const teamOne = normalizeIdList(state.teamOne, validIds);
+  const teamTwoTaken = new Set(teamOne);
+  const teamTwo = normalizeIdList(state.teamTwo, validIds).filter((id) => !teamTwoTaken.has(id));
+  const draftedTaken = new Set([...teamOne, ...teamTwo]);
+  const waiting = normalizeIdList(state.waiting, validIds).filter((id) => !draftedTaken.has(id));
+  const draftedIds = normalizeIdList([...teamOne, ...teamTwo, ...waiting, ...(state.draftedIds ?? [])], validIds);
+  return {
+    ...state,
+    players,
+    teamOne,
+    teamTwo,
+    waiting,
+    draftedIds,
+  };
 }
 
 function saveAppState(state) {
@@ -97,7 +170,7 @@ function statButtonClass(type = "default") {
 }
 
 export default function CS2BountyArenaApp() {
-  const savedState = loadAppState();
+  const savedState = normalizeAppState(loadAppState());
   const isHudPage = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("hud") === "1";
 
   const [players, setPlayers] = useState(() => {
@@ -159,7 +232,6 @@ export default function CS2BountyArenaApp() {
 
   const ranking = useMemo(() => buildRankingFromPlayers(players), [players]);
 
-  const prizePool = useMemo(() => players.reduce((sum, player) => sum + Number(player.buyin || 0), 0), [players]);
   const wheelPlayers = useMemo(() => players.filter((player) => !draftedIds.includes(player.id)), [players, draftedIds]);
   const allTeamsDrafted = teamOne.length >= teamSize && teamTwo.length >= teamSize;
 
@@ -174,13 +246,6 @@ export default function CS2BountyArenaApp() {
 
   const resetTarget = players.find((player) => player.id === resetTargetId);
   const liveDescription = tournamentDescription.replace("Rodada #1", `Rodada #${round}`);
-  const isHudPage = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("hud") === "1";
-<<<<<<< HEAD
-
-  function openHudPage() {
-    if (typeof window === "undefined") return;
-    window.open(`${window.location.origin}${window.location.pathname}?hud=1`, "_blank");
-=======
   const [externalRanking, setExternalRanking] = useState(() => loadHudState()?.ranking ?? ranking);
   const hudChannelRef = useRef(null);
 
@@ -321,12 +386,12 @@ export default function CS2BountyArenaApp() {
     setTimeout(() => {
       const totalPicked = teamOne.length + teamTwo.length;
       if (totalPicked < teamSize * 2) {
-        if (totalPicked % 2 === 0) setTeamOne((current) => [...current, winner.id]);
-        else setTeamTwo((current) => [...current, winner.id]);
+        if (totalPicked % 2 === 0) setTeamOne((current) => current.includes(winner.id) ? current : [...current, winner.id]);
+        else setTeamTwo((current) => current.includes(winner.id) ? current : [...current, winner.id]);
       } else {
-        setWaiting((current) => [...current, winner.id]);
+        setWaiting((current) => current.includes(winner.id) ? current : [...current, winner.id]);
       }
-      setDraftedIds((current) => [...current, winner.id]);
+      setDraftedIds((current) => current.includes(winner.id) ? current : [...current, winner.id]);
       setRouletteName(winner.name);
       setHighlightedWinner({ name: winner.name, target: destination });
       setIsSpinning(false);
@@ -346,7 +411,7 @@ export default function CS2BountyArenaApp() {
   }
 
   function updatePlayer(id, patch) {
-    setPlayers((current) => current.map((player) => (player.id === id ? { ...player, ...patch(player) } : player)));
+    setPlayers((current) => current.map((player) => (player.id === id ? normalizePlayer({ ...player, ...patch(normalizePlayer(player)) }) : player)));
   }
 
   function applyEvent(id, event) {
@@ -594,7 +659,7 @@ export default function CS2BountyArenaApp() {
     );
   }
 
-  function PanelHeader({ icon, title, right }) {
+  function PanelHeader({ icon, title }) {
     return (
       <div className="px-4 py-3 border-b border-white/5 flex items-center justify-center">
         <h2 className="text-[11px] uppercase tracking-[0.25em] text-zinc-400 font-black flex items-center gap-2">{icon}{title}</h2>
@@ -818,10 +883,6 @@ export default function CS2BountyArenaApp() {
 
   function TeamHeader({ side, name, tag, right }) {
     return <div className={cx("min-w-0", right && "text-right")}><div className="text-[10px] uppercase tracking-[0.4em] text-zinc-600 mb-1 sm:mb-2">{side}</div><div className={cx("flex items-center gap-3 min-w-0", right && "justify-end")}><div className={cx("hidden sm:flex h-12 w-12 border border-[#6d28ff]/50 bg-[#6d28ff]/10 items-center justify-center text-[10px] text-[#bda7ff] uppercase tracking-[0.2em]", right && "order-2")}>{tag}</div><h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight truncate drop-shadow-[4px_4px_0_rgba(109,40,255,0.35)]">{name}</h2></div></div>;
-  }
-
-  function WinnerOverlay() {
-    return <motion.div key={highlightedWinner.name} initial={{ opacity: 0, scale: 0.55, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.8, y: -30 }} transition={{ type: "spring", stiffness: 220, damping: 18 }} className="fixed inset-0 z-40 flex items-center justify-center p-4 cursor-pointer" onClick={() => setHighlightedWinner(null)}><div className="relative text-center pointer-events-none"><motion.div initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: [0.35, 0.75, 0.35], scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} className="absolute inset-[-50px] rounded-full bg-[#6d28ff]/25 blur-3xl" /><div className="relative bg-[#07070b]/95 border border-[#6d28ff]/50 rounded-2xl px-8 py-7 shadow-[0_0_80px_rgba(109,40,255,0.55)] min-w-[280px] max-w-[92vw]"><div className="text-[10px] uppercase tracking-[0.35em] text-[#00ff95] font-black mb-3">Player sorteado</div><motion.div initial={{ scale: 0.9 }} animate={{ scale: [1, 1.06, 1] }} transition={{ repeat: Infinity, duration: 1.1 }} className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white drop-shadow-[4px_4px_0_rgba(109,40,255,0.55)] break-words">{highlightedWinner.name}</motion.div><div className="mt-4 inline-flex rounded-md border border-[#6d28ff]/30 bg-[#6d28ff]/20 px-4 py-2 text-xs uppercase tracking-[0.18em] text-[#bda7ff] font-black">{highlightedWinner.target}</div></div></div></motion.div>;
   }
 
   function HudTicker({ hideCloseButton = false, transparent = false, activeRanking = ranking, obsMode = false } = {}) {
