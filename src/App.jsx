@@ -151,6 +151,12 @@ export default function CS2BountyArenaApp() {
 
   const resetTarget = players.find((player) => player.id === resetTargetId);
   const liveDescription = tournamentDescription.replace("Rodada #1", `Rodada #${round}`);
+  const isHudPage = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("hud") === "1";
+
+  function openHudPage() {
+    if (typeof window === "undefined") return;
+    window.open(`${window.location.origin}${window.location.pathname}?hud=1`, "_blank");
+  }
 
   function keepScrollPosition(callback) {
     const scrollX = window.scrollX;
@@ -637,6 +643,14 @@ export default function CS2BountyArenaApp() {
     history: HistoryPanel(),
   };
 
+  if (isHudPage) {
+    return (
+      <div className="min-h-screen bg-transparent text-white font-sans overflow-hidden">
+        {HudTicker()}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#040406] text-white font-sans overflow-x-hidden selection:bg-[#6d28ff]/40">
       <div className="fixed inset-0 pointer-events-none opacity-[0.06] bg-[radial-gradient(circle_at_center,#ffffff_1px,transparent_1px)] bg-[size:22px_22px]" />
@@ -687,6 +701,7 @@ export default function CS2BountyArenaApp() {
         <section className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
           <button onClick={() => setShowAdminPopup(true)} className="w-full bg-[#6d28ff]/15 hover:bg-[#6d28ff]/25 border border-[#6d28ff]/25 rounded-md p-4 font-black text-[#bda7ff] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Edit3 size={16} /> Editar textos / pontos</button>
           <button onClick={() => setShowRankHud(true)} className="w-full bg-[#00ff95]/10 hover:bg-[#00ff95]/20 border border-[#00ff95]/20 rounded-md p-4 font-black text-[#00ff95] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Activity size={16} /> Abrir HUD Ranking</button>
+          <button onClick={openHudPage} className="w-full bg-[#10b981]/10 hover:bg-[#10b981]/20 border border-[#10b981]/20 rounded-md p-4 font-black text-[#10b981] transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><Activity size={16} /> Abrir HUD externa</button>
           <button onClick={() => setShowTournamentResetConfirm(true)} className="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-md p-4 font-black text-red-200 transition-all flex items-center justify-center gap-2 uppercase tracking-[0.2em] text-xs"><RotateCcw size={16} /> Resetar campeonato</button>
         </section>
 
