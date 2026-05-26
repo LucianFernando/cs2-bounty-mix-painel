@@ -1,550 +1,148 @@
 # CS2 Bounty Web
 
-## 🇧🇷 Português
+Sistema competitivo de sorteio com roleta para partidas MIX/PUG de Counter-Strike 2.
 
-### Sobre o projeto
-
-O **CS2 Bounty Web** é um sistema competitivo de sorteio automático para partidas MIX/PUG de Counter-Strike 2, focado em:
-
-- sorteio inteligente de times
-- roleta visual em tempo real
-- sistema de ranking
-- pontuação bounty
-- histórico de rodadas
-- gerenciamento de estatísticas
-- controle competitivo de campeonatos
-
-O sistema foi desenvolvido para funcionar em:
-
-- campeonatos presenciais
-- mix competitivos
-- arenas LAN
-- streamings ao vivo
-- eventos de CS2
-- plataformas bounty/custom
+Projetado para campeonatos presenciais, arenas LAN, streamings ao vivo e eventos de CS2.
 
 ---
 
-# Principais funcionalidades
+## Funcionalidades
 
-## 🎯 Sistema de Roleta Inteligente
+### Roleta de Sorteio
 
-A aplicação utiliza uma lógica dinâmica de resorteio:
+- Roleta visual animada com giro real (2.6s) ou sorteio instantâneo
+- Segurança criptografica usando `crypto.getRandomValues`
+- Sorteio alternado: jogadores sao distribu�dos entre Time 1 e Time 2
+- Pool dinamico: jogadores podem ser adicionados ou removidos a qualquer momento
+- Bloqueio de jogadores (locked) impede participacao no sorteio
+- Reset de rodada sem perder dados
 
-### Primeira rodada
+### Fluxo de Rodadas
 
-- Todos os players cadastrados entram no sorteio.
-- O sistema sorteia:
-  - TEAM 1
-  - TEAM 2
-  - FILA
-
----
-
-### Rodadas seguintes
-
-Após finalizar uma partida:
-
-- O time vencedor permanece ativo.
-- O time derrotado vai para a fila.
-- O novo sorteio é feito usando:
-  - Time vencedor
-  - Players da fila
-
-O sistema então:
-
-- desmonta os times antigos
-- resorteia todos novamente
-- cria novos times automaticamente
-
-Isso mantém:
-
-- equilíbrio competitivo
-- rotatividade
-- diversidade de confrontos
-- dinâmica de MIX real
-
----
-
-# 🏆 Sistema de Ranking
-
-Cada player possui:
-
-- moedas
-- vitórias
-- derrotas
-- kills especiais
-- estatísticas individuais
-- histórico de pontuação
-
----
-
-## Eventos configuráveis
-
-O admin pode alterar a pontuação de:
-
-| Evento      | Descrição       |
-| ----------- | --------------- |
-| Win         | Vitória         |
-| Loss        | Derrota         |
-| Knife Kill  | Kill de faca    |
-| Knife Death | Morte por faca  |
-| Zeus Kill   | Kill de Zeus    |
-| Zeus Death  | Morte por Zeus  |
-| ACE         | Fazer ACE       |
-| ACE Victim  | Morrer para ACE |
-
----
-
-# 📊 Estatísticas Avançadas
-
-A aplicação possui:
-
-## Modo:
-
-- Mostrar todos os players
-- Mostrar apenas players em partida
-
----
-
-## Controle individual:
-
-Cada player possui:
-
-- moedas
-- vitórias
-- derrotas
-- faca
-- zeus
-- ACE
-- ajustes manuais
-
----
-
-# 🧠 Sistema Anti-Duplicação
-
-O sistema bloqueia:
-
-- nomes repetidos
-- números repetidos
-- players duplicados
-
-Isso evita:
-
-- fraude
-- duplicidade
-- inconsistência no ranking
-
----
-
-# 📜 Histórico de Rodadas
-
-Cada rodada salva automaticamente:
-
-- times sorteados
-- fila da rodada
-- vencedor
-- perdedor
-- pontuação aplicada
-- players participantes
-
----
-
-# 👑 Sistema de Campeão
-
-A aplicação possui:
-
-## Box de Campeão Atual
-
-Mostra:
-
-- líder do ranking
-- moedas
-- vitórias
-- derrotas
-
----
-
-## Popup do Campeão
-
-Exibe:
-
-- nick do vencedor
-- pontuação total
-- pontuação detalhada por evento
-- estatísticas completas
-
----
-
-# 💾 Salvamento Automático
-
-A aplicação salva automaticamente:
-
-- ranking
-- players
-- times
-- fila
-- rodadas
-- histórico
-- configurações
-
-Utilizando:
-
-```txt
-localStorage
 ```
-
-Mesmo atualizando a página:
-
-- nada é perdido
-
----
-
-# 🛠️ Tecnologias utilizadas
-
-- React
-- Vite
-- TailwindCSS
-- Framer Motion
-- Lucide React
-
----
-
-# 🚀 Instalação
-
-## 1. Clonar projeto
-
-```bash
-git clone https://github.com/SEU-USUARIO/cs2-bounty-web.git
-```
-
----
-
-## 2. Entrar na pasta
-
-```bash
-cd cs2-bounty-web
-```
-
----
-
-## 3. Instalar dependências
-
-```bash
-npm install
-```
-
----
-
-## 4. Rodar projeto
-
-```bash
-npm run dev
-```
-
----
-
-# 🌐 Acesso
-
-```txt
-http://localhost:5173
-```
-
----
-
-# 📦 Build de produção
-
-```bash
-npm run build
-```
-
----
-
-# 📁 Estrutura do projeto
-
-```txt
-src/
- ├── App.jsx
- ├── main.jsx
- ├── index.css
-```
-
----
-
-# 🎮 Fluxo do campeonato
-
-```txt
-Rodada 1:
-Todos os players → sorteio → TEAM 1 / TEAM 2 / FILA
+Rodada 1: Todos os players entram no pool -> sorteio -> TIME 1 / TIME 2 / FILA
 
 Fim da rodada:
-Vencedor continua
-Perdedor vai para fila
+- Time vencedor permanece ativo para a proxima rodada
+- Time derrotado vai para a fila
 
 Nova rodada:
-Vencedor + fila → novo sorteio
+- Vencedor + fila -> novo sorteio
 
-Repete continuamente
+O ciclo repete indefinidamente
 ```
 
----
+### Painel Destino Atual
 
-# 🔥 Recursos visuais
+- Exibe as bolinhas (ProgressDots) de cada time e da fila
+- Nomes dos times em branco, cores das bolinhas customizaveis
+- Nomes dos times aparecem acima do card, alinhados a esquerda
 
-- animações fluidas
-- roleta 3D
-- estilo competitivo
-- visual inspirado em BLAST/Faceit
-- efeitos glow
-- layout responsivo
+### Painel Ordem do Sorteio
 
----
+- Visualizacao da ordem dos sorteios por time
+- Badges coloridas com cores customizadas
+- Nomes dos times e jogadores em branco
 
-# 🇺🇸 English
+### Ranking e Pontuacao
 
-# About the project
+- Sistema de moedas configuravel pelo admin
+- Eventos pontuaveis: vitoria, derrota, kill de faca, morte por faca, kill de Zeus, morte por Zeus, ACE clutch, morrer para ACE
+- Bounty Rank com ranking ordenado por moedas
+- Botao para finalizar/reabrir torneio
+- Destaque do campeao quando torneio esta finalizado
 
-**CS2 Bounty Web** is an advanced automatic team draft and ranking system for Counter-Strike 2 MIX/PUG matches.
+### Estatisticas
 
-The platform was designed for:
+- Tabela de scoreboard completa com todas as stats
+- Filtro para mostrar todos os players ou apenas os em partida
+- Estatisticas individuais: moedas, vitorias, derrotas, faca, zeus, ACE
 
-- LAN tournaments
-- live streams
-- CS2 arenas
-- bounty events
-- custom competitive matches
-- live ranking systems
+### Historico e Rodadas
 
----
+- Historico de acoes em tempo real
+- Registro detalhado de cada rodada jogada
+- Times, vencedor, perdedor e timestamp
 
-# Main Features
+### Configuracoes (Admin)
 
-## 🎯 Smart Roulette Draft System
+- Popup de administracao com edicao de:
+  - Nome do torneio
+  - Nomes dos times
+  - Descricao do torneio
+  - Banner 16:9 (URL de imagem)
+  - Valores de pontuacao de cada evento
+  - Cores dos times (para Destino atual e Ordem do sorteio)
+- Tamanho do time: 5v5, 3v3 ou 2v2
 
-### First round
+### Jogadores
 
-All registered players enter the draft pool.
+- Cadastro com nome e buy-in
+- Sistema anti-duplicacao (nomes repetidos sao bloqueados)
+- Travar/destravar jogadores
+- Remover jogadores
+- Destravamento inteligente: volta para o time original, fila ou roleta
 
-The system automatically creates:
+### Persistencia
 
-- TEAM 1
-- TEAM 2
-- WAITING QUEUE
-
----
-
-### Next rounds
-
-After the match ends:
-
-- Winning team stays active
-- Losing team goes to queue
-- New draft uses:
-  - Winning team
-  - Waiting players
-
-Then:
-
-- teams are reshuffled
-- players are randomized again
-- new balanced teams are created
-
-This creates:
-
-- fair rotation
-- competitive balance
-- dynamic matches
-- real MIX experience
+- Todo o estado e salvo automaticamente no `localStorage`
+- Debounce de 500ms para evitar escritas excessivas
+- Nada e perdido ao atualizar a pagina
+- Export/import de backup em JSON
 
 ---
 
-# 🏆 Ranking System
+## Tecnologias
 
-Each player has:
-
-- coins
-- wins
-- losses
-- special kills
-- event stats
-- round history
-
----
-
-# 📊 Advanced Statistics
-
-The application supports:
-
-## View Modes
-
-- Show all players
-- Show only players currently in match
-
----
-
-## Individual Controls
-
-Each player tracks:
-
-- coins
-- wins
-- losses
-- knife stats
-- zeus stats
-- ACE stats
-- manual adjustments
-
----
-
-# 🧠 Anti-Duplicate System
-
-The application blocks:
-
-- duplicated names
-- duplicated numbers
-- duplicated players
-
-Preventing:
-
-- fraud
-- duplicate registrations
-- ranking inconsistencies
-
----
-
-# 📜 Match History
-
-Every round automatically stores:
-
-- drafted teams
-- waiting queue
-- winner
-- loser
-- applied score
-- participating players
-
----
-
-# 👑 Champion System
-
-## Current Champion Box
-
-Displays:
-
-- current leader
-- total coins
-- wins
-- losses
-
----
-
-## Champion Popup
-
-Shows:
-
-- winner nickname
-- total score
-- detailed event score
-- complete stats
-
----
-
-# 💾 Automatic Save System
-
-The application automatically stores:
-
-- ranking
-- players
-- rounds
-- teams
-- history
-- settings
-
-Using:
-
-```txt
-localStorage
-```
-
-Refreshing the page does NOT reset the tournament.
-
----
-
-# 🛠️ Technologies
-
-- React
+- React 18
 - Vite
 - TailwindCSS
 - Framer Motion
 - Lucide React
+- Electron (desktop wrapper)
 
 ---
 
-# 🚀 Installation
-
-## Clone repository
+## Instalacao
 
 ```bash
-git clone https://github.com/YOUR-USER/cs2-bounty-web.git
-```
+# Clonar
+git clone https://github.com/LucianFernando/cs2-bounty-web.git
+cd cs2-bounty-web
 
----
-
-## Install dependencies
-
-```bash
+# Instalar dependencias
 npm install
-```
 
----
-
-## Run project
-
-```bash
+# Rodar em desenvolvimento
 npm run dev
-```
 
----
-
-# 🌐 Access
-
-```txt
-http://localhost:5173
-```
-
----
-
-# 📦 Production build
-
-```bash
+# Build de producao
 npm run build
 ```
 
+Acesse: `http://localhost:5173`
+
 ---
 
-# 🎮 Tournament Flow
+## Estrutura
 
-```txt
-Round 1:
-All players → TEAM 1 / TEAM 2 / QUEUE
-
-Match ends:
-Winner stays active
-Loser goes to queue
-
-Next round:
-Winner + queue → reshuffle
-
-Repeat forever
+```
+src/
+  App.jsx          -- Aplicacao completa (componentes, logica, UI)
+  main.jsx         -- Ponto de entrada React
+  ErrorBoundary.jsx -- Tratamento de erros
+  index.css        -- Estilos globais
+electron/
+  main.cjs         -- Wrapper Electron para desktop
 ```
 
 ---
 
-# 🔥 Visual Features
+## Recursos Visuais
 
-- smooth animations
-- animated roulette
-- neon competitive UI
-- BLAST-inspired design
-- responsive layout
-- glow effects
+- Animacoes fluidas com Framer Motion
+- Roleta SVG com segmentos dinamicos
+- Estilo competitivo inspirado em BLAST/Faceit
+- Efeitos glow e gradientes neon
+- Layout responsivo (mobile/desktop)
+- Cores customizaveis para times e fila
