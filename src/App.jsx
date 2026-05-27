@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Minus, Trophy, RotateCcw, Trash2, Users, Activity, Shield, Edit3, GripVertical, Settings, Download, Upload } from "lucide-react";
+import { motion } from "framer-motion";
+import { RotateCcw, Shield, Edit3, GripVertical, Download, Upload } from "lucide-react";
 import { POINTS, SPIN_DURATION_MS, SAVE_DEBOUNCE_MS, DEFAULT_SECTIONS, SECTION_LABELS } from "./constants.js";
-import { secureRandom, createId, isValidBannerUrl, cx, normalizePlayer, normalizePlayerList, normalizeIdList, normalizeSectionOrder, normalizeAppState, loadAppState, saveAppState, exportAppState, importAppState, buildRankingFromPlayers, getPlayerNameMap, namesFromIds, hasDuplicatePlayerIdentity, statButtonClass, pointButtonClass } from "./utils.js";
-import InfoBox from "./components/InfoBox.jsx";
-import PanelHeader from "./components/PanelHeader.jsx";
-import ProgressDots from "./components/ProgressDots.jsx";
+import { secureRandom, createId, isValidBannerUrl, cx, normalizePlayer, normalizePlayerList, normalizeIdList, normalizeSectionOrder, normalizeAppState, loadAppState, saveAppState, exportAppState, importAppState, buildRankingFromPlayers, getPlayerNameMap, namesFromIds, hasDuplicatePlayerIdentity } from "./utils.js";
 import TeamHeader from "./components/TeamHeader.jsx";
-import FormInput from "./components/FormInput.jsx";
 import ConfirmModal from "./components/ConfirmModal.jsx";
-import PointInput from "./components/PointInput.jsx";
 import AdminPopup from "./components/AdminPopup.jsx";
 import PlayersPanel from "./components/PlayersPanel.jsx";
+import TournamentContext from "./context.jsx";
+import PizzaRoulette from "./panels/PizzaRoulette.jsx";
+import RankingPanel from "./panels/RankingPanel.jsx";
+import LastPickedPanel from "./panels/LastPickedPanel.jsx";
+import DestinationPanel from "./panels/DestinationPanel.jsx";
+import ConfigPanel from "./panels/ConfigPanel.jsx";
+import DraftOrderPanel from "./panels/DraftOrderPanel.jsx";
+import ScoreboardTable from "./panels/ScoreboardTable.jsx";
+import HistoryPanel from "./panels/HistoryPanel.jsx";
+import RoundRecordsPanel from "./panels/RoundRecordsPanel.jsx";
 
 const initialPlayers = [];
 
@@ -547,364 +552,23 @@ export default function CS2BountyArenaApp() {
     );
   }
 
-  function PizzaRoulette() {
-    const roulettePlayers = wheelPlayers;
-    const segments = Math.max(roulettePlayers.length, 1);
-    const colors = ["#25104f", "#32146d", "#421b91", "#5121b6", "#5b21b6", "#4f1d95", "#3b1a78", "#2e1065"];
-    const center = 150;
-    const radius = 140;
-    const innerRadius = 39;
-    const segmentAngle = 360 / segments;
 
-    function pointOnCircle(angleDeg, r = radius) {
-      const angleRad = (Math.PI / 180) * angleDeg;
-      return { x: center + r * Math.cos(angleRad), y: center + r * Math.sin(angleRad) };
-    }
-
-    function createSlicePath(index) {
-      const startAngle = index * segmentAngle;
-      const endAngle = (index + 1) * segmentAngle;
-      const start = pointOnCircle(startAngle);
-      const end = pointOnCircle(endAngle);
-      const largeArcFlag = segmentAngle > 180 ? 1 : 0;
-      return [`M ${center} ${center}`, `L ${start.x} ${start.y}`, `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`, "Z"].join(" ");
-    }
-
-    function getPlayerLabelPosition(index) {
-      const midAngle = index * segmentAngle + segmentAngle / 2;
-      const point = pointOnCircle(midAngle, radius * 0.62);
-      return { ...point, angle: midAngle };
-    }
-
-    return (
-      <div className="relative bg-black/30 border border-white/5 rounded-lg p-4 sm:p-6 text-center overflow-hidden">
-        <AnimatePresence>
-          {highlightedWinner && (
-            <motion.div
-              key={highlightedWinner.name}
-              initial={{ opacity: 0, scale: 0.72, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.85, y: -10 }}
-              transition={{ type: "spring", stiffness: 220, damping: 18 }}
-              className="absolute inset-0 z-40 flex items-center justify-center p-4 cursor-pointer bg-black/45 backdrop-blur-[2px]"
-              onClick={() => setHighlightedWinner(null)}
-            >
-              <div className="relative text-center pointer-events-none">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.7 }}
-                  animate={{ opacity: [0.25, 0.65, 0.25], scale: [1, 1.08, 1] }}
-                  transition={{ repeat: Infinity, duration: 1.6 }}
-                  className="absolute inset-[-42px] rounded-full bg-[#6d28ff]/30 blur-3xl"
-                />
-                <div className="relative bg-[#07070b]/95 border border-[#6d28ff]/50 rounded-2xl px-6 sm:px-8 py-6 shadow-[0_0_80px_rgba(109,40,255,0.55)] min-w-[240px] max-w-[92vw]">
-                  <div className="text-[10px] uppercase tracking-[0.35em] text-[#00ff95] font-black mb-3">
-                    Player sorteado
-                  </div>
-                  <motion.div
-                    initial={{ scale: 0.92 }}
-                    animate={{ scale: [1, 1.06, 1] }}
-                    transition={{ repeat: Infinity, duration: 1.1 }}
-                    className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white drop-shadow-[4px_4px_0_rgba(109,40,255,0.55)] break-words"
-                  >
-                    {highlightedWinner.name}
-                  </motion.div>
-                  <div className="mt-4 inline-flex rounded-md border border-[#6d28ff]/30 bg-[#6d28ff]/20 px-4 py-2 text-xs uppercase tracking-[0.18em] text-[#bda7ff] font-black">
-                    {highlightedWinner.target}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <div className="relative mx-auto w-[min(82vw,420px)] h-[min(82vw,420px)] max-w-full">
-          <div className="absolute -right-2 top-1/2 -translate-y-1/2 z-30 w-0 h-0 border-y-[14px] border-y-transparent border-r-[28px] border-r-[#00ff95] drop-shadow-[0_0_12px_rgba(0,255,149,0.9)]" />
-          <motion.div animate={{ rotate: wheelRotation }} transition={{ duration: isSpinning ? 2.6 : 0.25, ease: isSpinning ? [0.12, 0.82, 0.22, 1] : "easeOut" }} className="relative w-full h-full rounded-full border-[12px] border-[#111118] shadow-[0_0_55px_rgba(109,40,255,0.35)] overflow-hidden bg-[#09090d]">
-            <svg viewBox="0 0 300 300" role="img" aria-label="Roleta de sorteio de jogadores" className="absolute inset-0 w-full h-full">
-              {roulettePlayers.length ? roulettePlayers.map((player, index) => {
-                const label = getPlayerLabelPosition(index);
-                const name = player.name.length > 14 ? `${player.name.slice(0, 13)}…` : player.name;
-                return (
-                  <g key={player.id}>
-                    <path d={createSlicePath(index)} fill={colors[index % colors.length]} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-                    <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${label.angle} ${label.x} ${label.y})`} fill="white" fontSize={segments > 14 ? "8" : segments > 10 ? "9" : "11"} fontWeight="900" letterSpacing="0.8" style={{ textShadow: "0 2px 4px rgba(0,0,0,0.95)" }}>
-                      {name.toUpperCase()}
-                    </text>
-                  </g>
-                );
-              }) : <circle cx={center} cy={center} r={radius} fill="#18181b" />}
-              <circle cx={center} cy={center} r={radius} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" />
-              <circle cx={center} cy={center} r={innerRadius} fill="#050507" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
-            </svg>
-          </motion.div>
-          <div className="absolute inset-[34%] rounded-full bg-[#050507]/95 border border-white/10 flex items-center justify-center text-center px-3 shadow-[0_0_28px_rgba(0,0,0,0.75)] z-20 pointer-events-none">
-            <div>
-              <div className="text-[8px] uppercase tracking-[0.28em] text-zinc-500">Resultado</div>
-              <div className="mt-2 text-xs font-black uppercase tracking-[0.08em] text-[#bda7ff] break-words">{rouletteName}</div>
-            </div>
-          </div>
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <InfoBox label="Fatias" value={roulettePlayers.length} />
-          <InfoBox label="Sorteados" value={draftedIds.length} />
-          <InfoBox label="Destino" value={nextDraftTarget} small />
-        </div>
-      </div>
-    );
-  }
-
-  function RankingPanel({ compact = false } = {}) {
-    const bestPlayer = ranking[0] ?? null;
-
-    return (
-      <div className={cx("bg-[#0b0b10]/95 border rounded-lg overflow-hidden min-w-0", tournamentFinished ? "border-[#ffd700]/30" : "border-white/5")}>
-        <PanelHeader icon={<Trophy size={14} className="text-[#ffd700]" />} title={tournamentFinished ? "Vencedor do Campeonato" : "Bounty Rank"} />
-        <div className="p-3 space-y-1">
-          {ranking.length > 0 ? (
-            tournamentFinished ? (
-              <>
-                <div className="text-center py-2">
-                  <div className="text-[10px] uppercase tracking-[0.28em] text-[#00ff95] font-black">Campeão</div>
-                  {bestPlayer && <div className="mt-1 text-2xl font-black uppercase text-[#ffd700] drop-shadow-[4px_4px_0_rgba(109,40,255,0.35)]">{bestPlayer.name}</div>}
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-white/5 text-zinc-500 uppercase tracking-[0.15em]">
-                        <th scope="col" className="text-left p-2">#</th>
-                        <th scope="col" className="text-left p-2">Player</th>
-                        <th scope="col" className="text-center p-2">Buy-in</th>
-                        <th scope="col" className="text-center p-2">Pontuação</th>
-                        <th scope="col" className="text-center p-2">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {ranking.map((p, i) => {
-                        const total = p.buyin + p.coins;
-                        return (
-                          <tr key={p.id} className={cx("border-b border-white/5", i === 0 && "bg-[#ffd700]/5")}>
-                            <td className="p-2 font-black text-zinc-500">{i + 1}</td>
-                            <td className={cx("p-2 font-black truncate max-w-[120px]", i === 0 ? "text-[#ffd700]" : "text-zinc-200")}>{p.name}</td>
-                            <td className="p-2 text-center text-zinc-400">R${p.buyin}</td>
-                            <td className={cx("p-2 text-center font-black", p.coins >= 0 ? "text-[#00ff95]" : "text-red-300")}>{p.coins > 0 ? "+" : ""}{p.coins}</td>
-                            <td className={cx("p-2 text-center font-black text-sm", total >= p.buyin ? "text-[#00ff95]" : "text-red-300")}>R${total}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            ) : (
-              ranking.map((player, index) => (
-                <div key={player.id} className={cx("grid grid-cols-[24px_1fr_auto] items-center gap-2 rounded-md px-3 py-2", index === 0 ? "bg-[#ffd700]/10 border border-[#ffd700]/20" : "bg-white/[0.02] border border-white/5")}>
-                  <span className={cx("text-xs font-black", index === 0 ? "text-[#ffd700]" : "text-zinc-500")}>{index + 1}</span>
-                  <span className={cx("text-sm font-black truncate", index === 0 ? "text-[#ffd700]" : "text-zinc-200")}>{player.name}</span>
-                  <span className={cx("text-sm font-black", player.coins >= 0 ? "text-[#00ff95]" : "text-red-300")}>{player.coins > 0 ? "+" : ""}{player.coins}</span>
-                </div>
-              ))
-            )
-          ) : <div className="text-zinc-500 text-sm text-center py-6">Nenhum player cadastrado ainda.</div>}
-          <div className="pt-3 mt-2 border-t border-white/5">
-            {tournamentFinished ? (
-              <button onClick={() => setTournamentFinished(false)} className="w-full bg-[#00ff95]/10 hover:bg-[#00ff95]/20 border border-[#00ff95]/20 rounded-md px-4 py-3 font-black text-[#00ff95] uppercase tracking-[0.2em] text-xs transition-all">Reabrir torneio</button>
-            ) : (
-              <button onClick={() => setTournamentFinished(true)} className="w-full bg-[#ffd700]/15 hover:bg-[#ffd700]/25 border border-[#ffd700]/30 rounded-md px-4 py-3 font-black text-[#ffd700] uppercase tracking-[0.2em] text-xs transition-all">Finalizar Torneio</button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  function LastPickedPanel() {
-    return (
-      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden text-center">
-        <PanelHeader title="Último sorteado" />
-        <div className="p-6">
-          <div className="mx-auto w-20 h-20 rounded-full border-2 border-[#6d28ff] bg-[#6d28ff]/20 flex items-center justify-center shadow-[0_0_30px_rgba(109,40,255,0.45)]">
-            <Users size={36} className="text-[#bda7ff]" />
-          </div>
-          <div className="mt-3 text-xl font-black">{rouletteName === "PRONTO" || rouletteName === "GIRANDO..." ? "Aguardando" : rouletteName}</div>
-          <div className="mt-2 inline-flex text-[10px] uppercase tracking-[0.18em] text-[#bda7ff] bg-[#6d28ff]/20 border border-[#6d28ff]/20 px-3 py-1 rounded">
-            {draftedIds.length ? `Foi para ${nextDraftTarget.split("·")[0]}` : "Nenhum sorteio ainda"}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  function DestinationPanel() {
-    return (
-      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
-        <PanelHeader title="Destino atual" />
-        <div className="p-4 space-y-3">
-          <div className="grid grid-cols-3 gap-3">
-            <div className="bg-white/[0.02] border border-white/5 rounded-md p-2">
-              <div className="text-[11px] uppercase tracking-[0.2em] text-white font-black mb-2 text-left">{teamOneName}</div>
-              <ProgressDots count={teamOne.length} total={teamSize} activeColor={teamOneColor} />
-            </div>
-            <div className="bg-white/[0.02] border border-white/5 rounded-md p-2">
-              <div className="text-[11px] uppercase tracking-[0.2em] text-white font-black mb-2 text-left">{teamTwoName}</div>
-              <ProgressDots count={teamTwo.length} total={teamSize} activeColor={teamTwoColor} />
-            </div>
-            <div className="bg-white/[0.02] border border-white/5 rounded-md p-2">
-              <div className="text-[11px] uppercase tracking-[0.2em] text-white font-black mb-2 text-left">Fila</div>
-              <ProgressDots count={waiting.length} total={Math.max(teamSize, waiting.length)} activeColor={queueColor} />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  function ConfigPanel() {
-    return (
-      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
-        <PanelHeader icon={<Settings size={14} className="text-[#6d28ff]" />} title="Configurações" />
-        <div className="p-4 space-y-3">
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">Tamanho do time</div>
-            <select value={teamSize} onChange={(event) => setTeamSize(Number(event.target.value))} className="w-full bg-black/40 border border-white/10 rounded-md px-3 py-3 text-sm outline-none focus:border-[#6d28ff]">
-              <option value={5}>5v5 + Fila</option>
-              <option value={3}>3v3 + Fila</option>
-              <option value={2}>2v2 + Fila</option>
-            </select>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-
-  function DraftOrderPanel() {
-    return (
-      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
-        <PanelHeader title="Ordem do sorteio" />
-        <div className="p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <DraftGroup label={teamOneName} ids={teamOne} activeColor={teamOneColor} offset={0} />
-          <DraftGroup label={teamTwoName} ids={teamTwo} activeColor={teamTwoColor} offset={teamSize} />
-          <DraftGroup label="Fila" ids={waiting} activeColor={queueColor} offset={teamSize * 2} min={teamSize} />
-        </div>
-      </div>
-    );
-  }
-
-  function DraftGroup({ label, ids, activeColor, offset, min }) {
-    const size = Math.max(min || teamSize, ids.length);
-    return (
-      <div>
-        <div className="text-[11px] uppercase tracking-[0.2em] text-white font-black mb-2">{label}</div>
-        <div className="space-y-1">
-          {Array.from({ length: size }).map((_, index) => {
-            const player = players.find((p) => p.id === ids[index]);
-            return <div key={`${label}-${index}`} className="grid grid-cols-[34px_1fr_auto] items-center gap-2 bg-white/[0.025] border border-white/5 rounded-md px-3 py-2"><div className="text-zinc-500 font-black text-xs">{offset + index + 1}</div><div className="text-sm font-bold truncate text-white">{player?.name || "A definir"}</div><div className="text-[9px] uppercase tracking-[0.16em] border px-2 py-1 rounded font-bold" style={{ color: activeColor, backgroundColor: activeColor + "33", borderColor: activeColor + "33" }}>{label}</div></div>;
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  function ScoreboardTable() {
-    const activeStatsPlayerIds = [...teamOne, ...teamTwo];
-    const activeStatsPlayers = activeStatsPlayerIds
-      .map((id) => players.find((player) => player.id === id))
-      .filter(Boolean);
-    const statsVisiblePlayers = showOnlyActiveStats ? activeStatsPlayers : players;
-    const statsModeLabel = showOnlyActiveStats ? "Só em partida" : "Todos os players";
-
-    return (
-      <div className="bg-[#07070b] border border-white/5 rounded-lg overflow-hidden min-w-0">
-        <PanelHeader title="Estatísticas" />
-
-        <div className="border-b border-white/5 bg-white/[0.02] p-3 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 font-black">
-              Modo atual: <span className="text-[#00ff95]">{statsModeLabel}</span>
-            </div>
-            <div className="mt-1 text-xs text-zinc-500">
-              {showOnlyActiveStats
-                ? "Exibindo apenas jogadores do Time 1 e Time 2."
-                : "Exibindo todos os jogadores cadastrados, incluindo fila."}
-            </div>
-          </div>
-
-          <button
-            onClick={() => setShowOnlyActiveStats((current) => !current)}
-            className="bg-[#6d28ff]/15 hover:bg-[#6d28ff]/25 border border-[#6d28ff]/25 rounded-md px-4 py-3 font-black text-[#bda7ff] uppercase tracking-[0.16em] text-xs transition-all"
-          >
-            {showOnlyActiveStats ? "Mostrar todos" : "Mostrar só em partida"}
-          </button>
-        </div>
-
-        {showOnlyActiveStats && activeStatsPlayers.length === 0 && (
-          <div className="p-6 text-center text-sm text-zinc-500">
-            Nenhum player em partida no momento. Sorteie os times ou clique em "Mostrar todos".
-          </div>
-        )}
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-sm">
-            <thead><tr className="bg-white/[0.025] border-b border-white/5 text-zinc-500 text-[10px] uppercase tracking-[0.18em]"><th scope="col" className="text-left p-3 w-[180px]">Player</th><th scope="col" className="text-center p-3">Moedas</th><th scope="col" className="text-center p-3">W/L</th><th scope="col" className="text-center p-3">Faca</th><th scope="col" className="text-center p-3">Zeus</th><th scope="col" className="text-center p-3">Ace</th><th scope="col" className="text-center p-3">Manual</th><th scope="col" className="text-center p-3">Eventos</th></tr></thead>
-            <tbody>{statsVisiblePlayers.map((player) => <tr key={player.id} className={cx("border-b transition-colors", player.locked ? "border-red-500/30 bg-red-500/5 hover:bg-red-500/10" : "border-white/5 hover:bg-white/[0.025]")}><td className="p-3"><div className="flex items-center gap-2"><button onClick={() => togglePlayerLock(player.id)} aria-label={player.locked ? `Destravar ${player.name}` : `Travar ${player.name}`} className={cx("transition-all shrink-0", player.locked ? "text-red-300 hover:text-red-100" : "text-zinc-600 hover:text-amber-300")}><Shield size={14} /></button><div className="min-w-0"><div className={cx("font-black text-zinc-200 truncate max-w-[170px] flex items-center gap-1.5", player.locked && "text-red-300 line-through")}>{player.locked && <Shield size={12} className="text-red-300 shrink-0" />}{player.name}</div><div className={cx("text-[10px] uppercase tracking-[0.15em]", player.locked ? "text-red-300" : "text-zinc-500")}>Buy-in R$ {player.buyin}{player.locked ? " · TRAVADO" : ""}</div></div></div></td><td className="p-3 text-center"><div className="text-xl font-black text-[#bda7ff]">{player.coins}</div></td><td className="p-3 text-center text-zinc-300">{player.wins}/{player.losses}</td><td className="p-3 text-center text-zinc-300">{player.knifeKills}/{player.knifeDeaths}</td><td className="p-3 text-center text-zinc-300">{player.zeusKills}/{player.zeusDeaths}</td><td className="p-3 text-center text-zinc-300">{player.aces}/{player.aceDeaths}</td><td className="p-3"><div className="grid grid-cols-3 gap-1"><button disabled={player.locked} onClick={() => adjustManualCoin(player.id, 1)} className={statButtonClass("plus")}><Plus size={12} className="mx-auto" /></button><button disabled={player.locked} onClick={() => adjustManualCoin(player.id, -1)} className={statButtonClass("minus")}><Minus size={12} className="mx-auto" /></button><button disabled={player.locked} onClick={() => setResetTargetId(player.id)} className={statButtonClass()}>Zerar</button></div></td><td className="p-3"><div className="grid grid-cols-4 gap-1"><button disabled={player.locked} onClick={() => applyEvent(player.id, "win")} className={pointButtonClass(pointsConfig.win)}>Win {pointsConfig.win > 0 ? "+" : ""}{pointsConfig.win}</button><button disabled={player.locked} onClick={() => applyEvent(player.id, "loss")} className={pointButtonClass(pointsConfig.loss)}>Loss {pointsConfig.loss > 0 ? "+" : ""}{pointsConfig.loss}</button><button disabled={player.locked} onClick={() => applyEvent(player.id, "knifeKill")} className={pointButtonClass(pointsConfig.knifeKill)}>Faca {pointsConfig.knifeKill > 0 ? "+" : ""}{pointsConfig.knifeKill}</button><button disabled={player.locked} onClick={() => applyEvent(player.id, "knifeDeath")} className={pointButtonClass(pointsConfig.knifeDeath)}>Faca {pointsConfig.knifeDeath > 0 ? "+" : ""}{pointsConfig.knifeDeath}</button><button disabled={player.locked} onClick={() => applyEvent(player.id, "zeusKill")} className={pointButtonClass(pointsConfig.zeusKill)}>Zeus {pointsConfig.zeusKill > 0 ? "+" : ""}{pointsConfig.zeusKill}</button><button disabled={player.locked} onClick={() => applyEvent(player.id, "zeusDeath")} className={pointButtonClass(pointsConfig.zeusDeath)}>Zeus {pointsConfig.zeusDeath > 0 ? "+" : ""}{pointsConfig.zeusDeath}</button><button disabled={player.locked} onClick={() => applyEvent(player.id, "ace")} className={pointButtonClass(pointsConfig.ace)}>Ace {pointsConfig.ace > 0 ? "+" : ""}{pointsConfig.ace}</button><button disabled={player.locked} onClick={() => applyEvent(player.id, "aceVictim")} className={pointButtonClass(pointsConfig.aceVictim)}>Ace {pointsConfig.aceVictim > 0 ? "+" : ""}{pointsConfig.aceVictim}</button></div></td></tr>)}</tbody>
-          </table>
-        </div>
-      </div>
-    );
-  }
-
-  function HistoryPanel() {
-    return (
-      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
-        <PanelHeader icon={<Activity size={14} className="text-[#00ff95]" />} title="Histórico" />
-        <div className="p-3 space-y-2 max-h-[280px] overflow-auto">
-          {history.length ? history.map((item) => <div key={item.id} className="bg-white/[0.025] border border-white/5 rounded-md p-3 text-xs leading-relaxed text-zinc-400">{item.text}</div>) : <div className="text-zinc-500 text-sm text-center py-10">Ainda não há eventos.</div>}
-        </div>
-      </div>
-    );
-  }
-
-  function RoundRecordsPanel() {
-    return (
-      <div className="bg-[#0b0b10]/95 border border-white/5 rounded-lg overflow-hidden">
-        <PanelHeader icon={<Trophy size={14} className="text-[#00ff95]" />} title="Rodadas jogadas" />
-        <div className="p-3 space-y-3 max-h-[460px] overflow-auto">
-          {roundRecords.length ? roundRecords.map((record) => (
-            <div key={record.id} className="rounded-lg border border-white/5 bg-white/[0.025] p-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-[10px] uppercase tracking-[0.25em] text-[#00ff95] font-black">Rodada {record.round}</div>
-                <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Vencedor: <span className="text-[#bda7ff]">{record.winner}</span></div>
-              </div>
-              <div className="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
-                <div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-2">{record.teamOneName}</div>
-                  <div className="text-xs text-zinc-300 leading-relaxed">{record.teamOne.join(", ")}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-2">{record.teamTwoName}</div>
-                  <div className="text-xs text-zinc-300 leading-relaxed">{record.teamTwo.join(", ")}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-2">Fila da rodada</div>
-                  <div className="text-xs text-zinc-300 leading-relaxed">{record.bench.length ? record.bench.join(", ") : "Sem fila"}</div>
-                </div>
-              </div>
-              <div className="mt-3 border-t border-white/5 pt-3">
-                <div className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-2">Pontuação aplicada</div>
-                <div className="flex flex-wrap gap-2">
-                  {record.pointsApplied.map((item) => (
-                    <span key={`${record.id}-${item.id}-${item.result}`} className={cx("rounded border px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em]", item.result === "win" ? "border-[#00ff95]/20 bg-[#00ff95]/10 text-[#00ff95]" : "border-red-500/20 bg-red-500/10 text-red-300")}>
-                      {item.name} {item.points > 0 ? "+" : ""}{item.points}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )) : <div className="text-zinc-500 text-sm text-center py-10">Nenhuma rodada encerrada ainda.</div>}
-        </div>
-      </div>
-    );
-  }
+  const contextValue = {
+    players, teamOne, teamTwo, waiting, round, teamSize, teamOneName, teamTwoName,
+    pointsConfig, setPointsConfig, tournamentName, setTournamentName,
+    tournamentDescription, setTournamentDescription, bannerUrl, setBannerUrl,
+    teamOneColor, setTeamOneColor, teamTwoColor, setTeamTwoColor,
+    queueColor, setQueueColor, tournamentFinished, setTournamentFinished,
+    ranking, wheelPlayers, highlightedWinner, setHighlightedWinner,
+    isSpinning, wheelRotation, rouletteName, draftedIds, nextDraftTarget,
+    drawDisabled, allTeamsDrafted, roundReadyToClose, history, roundRecords,
+    showOnlyActiveStats, setShowOnlyActiveStats, layoutEditMode, setLayoutEditMode,
+    newName, setNewName, buyin, setBuyin,
+    addPlayer, removePlayer, togglePlayerLock, drawTeams, closeRound,
+    resetRouletteDraft, adjustManualCoin, setResetTargetId, applyEvent,
+    moveSection, setDraggingSection, setSectionOrder,
+    setTeamSize,
+  };
 
   const visibleSections = sectionOrder.filter(() => true);
 
@@ -921,7 +585,10 @@ export default function CS2BountyArenaApp() {
     rounds: <RoundRecordsPanel />,
   }), [players, teamOne, teamTwo, waiting, round, rouletteName, draftedIds, wheelRotation, isSpinning, highlightedWinner, showOnlyActiveStats, teamSize, tournamentFinished, history, roundRecords, currentRoundPoolIds, pointsConfig, newName, buyin, ranking, wheelPlayers, nextDraftTarget, drawDisabled, allTeamsDrafted, layoutEditMode, draggingSection, sectionOrder, teamOneColor, teamTwoColor, queueColor, teamOneName, teamTwoName]);
 
+
+
   return (
+    <TournamentContext.Provider value={contextValue}>
     <div className="min-h-screen bg-[#040406] text-white font-sans overflow-x-hidden selection:bg-[#6d28ff]/40">
       <div className="fixed inset-0 pointer-events-none opacity-[0.06] bg-[radial-gradient(circle_at_center,#ffffff_1px,transparent_1px)] bg-[size:22px_22px]" />
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_0%,rgba(109,40,255,0.16),transparent_36%),linear-gradient(180deg,transparent,rgba(0,0,0,0.65))]" />
@@ -1028,6 +695,7 @@ export default function CS2BountyArenaApp() {
         </section>
       </main>
     </div>
+    </TournamentContext.Provider>
   );
 
 }
